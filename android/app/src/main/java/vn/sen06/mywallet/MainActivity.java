@@ -55,7 +55,8 @@ public class MainActivity extends Activity {
             + "button{border:0;border-radius:14px;padding:14px 26px;background:#ff8fb3;color:#2a1030;font-size:16px;font-weight:600}"
             + "</style></head><body><div style='font-size:20px;font-weight:600'>Chưa kết nối được</div>"
             + "<div style='opacity:.85;line-height:1.5'>Lần mở đầu tiên My Wallet cần có mạng.<br>Sau đó app dùng được cả khi không có mạng.</div>"
-            + "<button onclick='MyWalletAndroid.retry()'>Thử lại</button></body></html>";
+            + "<button onclick='MyWalletAndroid.retry()'>Thử lại</button>"
+            + "<script>setTimeout(function(){MyWalletAndroid.retry()},6000)</script></body></html>";
 
     WebView web;
     ValueCallback<Uri[]> fileCb;
