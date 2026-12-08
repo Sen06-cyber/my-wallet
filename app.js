@@ -88,7 +88,8 @@ const CI = {
   paw: '<path d="M12 13c-3 0-6 3-6 5.5 0 1.5 1.5 2.5 3 2l3-1 3 1c1.5.5 3-.5 3-2 0-2.5-3-5.5-6-5.5zM6 10.5a1.8 2.3 0 1 0 0-.01zM10 6.5a1.8 2.3 0 1 0 0-.01zM14 6.5a1.8 2.3 0 1 0 0-.01zM18 10.5a1.8 2.3 0 1 0 0-.01z"/>',
   baby: '<path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 11h.01M15 11h.01M10 15c1 .8 3 .8 4 0M12 4c-1 1-1 2.5 0 3"/>',
   plane: '<path d="M3 13l18-8-6 16-3-7z"/>',
-  dots: '<path d="M5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M17 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/>'
+  dots: '<path d="M5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M17 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/>',
+  adjust: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 const COLORS = ['#e8a33d', '#e07a3f', '#c0504d', '#b3566f', '#8c5f93', '#3b8fd6', '#3fa58f', '#2e9e5b', '#5c6b8a', '#3e5566', '#8b5e48'];
 
@@ -136,7 +137,9 @@ const BASE_CATS = [
   { id: 'chovay', type: 'vay', name: 'Cho vay', icon: 'out', color: '#e07a3f', flow: -1, ord: 1 },
   { id: 'divay', type: 'vay', name: 'Đi vay', icon: 'in', color: '#3b8fd6', flow: 1, ord: 2 },
   { id: 'thuno', type: 'vay', name: 'Thu nợ', icon: 'in', color: '#2e9e5b', flow: 1, ord: 3 },
-  { id: 'trano', type: 'vay', name: 'Trả nợ', icon: 'out', color: '#c0504d', flow: -1, ord: 4 }
+  { id: 'trano', type: 'vay', name: 'Trả nợ', icon: 'out', color: '#c0504d', flow: -1, ord: 4 },
+  { id: 'dctang', type: 'thu', name: 'Điều chỉnh số dư', icon: 'adjust', color: '#5c6b8a', sys: true },
+  { id: 'dcgiam', type: 'chi', name: 'Điều chỉnh số dư', icon: 'adjust', color: '#5c6b8a', sys: true }
 ];
 const TYPES = [['chi', 'Khoản chi'], ['thu', 'Khoản thu'], ['vay', 'Vay/Nợ']];
 const DEFAULT_CAT = { chi: 'an', thu: 'luong', vay: 'chovay' };
@@ -158,7 +161,7 @@ const catIcon = (c, cls) => '<span class="ci' + (cls ? ' ' + cls : '') + '" styl
 function catTree(type, showHidden) {
   const { list } = cats();
   const byName = (a, b) => (a.ord || 0) - (b.ord || 0) || a.name.localeCompare(b.name, 'vi');
-  return list.filter((c) => !c.parent && c.type === type && (showHidden || !c.hidden)).sort(byName)
+  return list.filter((c) => !c.parent && !c.sys && c.type === type && (showHidden || !c.hidden)).sort(byName)
     .map((r) => ({ c: r, kids: list.filter((k) => k.parent === r.id && (showHidden || !k.hidden)).sort(byName) }));
 }
 function treeHtml(type, act, selected, showHidden) {
@@ -182,6 +185,7 @@ const DB = {
   wrap(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   all() { return this.wrap(this.store('readonly').getAll()); },
   put(e) { return this.wrap(this.store('readwrite').put(e)); },
+  delMany(ids) { return new Promise((res, rej) => { const tx = this.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); ids.forEach((id) => st.delete(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
   putMany(list) { return new Promise((res, rej) => { const tx = this.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); list.forEach((e) => st.put(e)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
   del(id) { return this.wrap(this.store('readwrite').delete(id)); },
   clear() { return this.wrap(this.store('readwrite').clear()); }
@@ -231,13 +235,16 @@ const monthEntries = (Y, M) => { const pre = Y + '-' + pad(M + 1); return S.entr
 const sumOf = (list) => list.reduce((a, e) => a + e.amount, 0);
 function totals(list) {
   let chi = 0, thu = 0;
-  for (const e of list) { const t = typeOf(e); if (t === 'chi') chi += e.amount; else if (t === 'thu') thu += e.amount; }
+  for (const e of list) { if (e.excl) continue; const t = typeOf(e); if (t === 'chi') chi += e.amount; else if (t === 'thu') thu += e.amount; }
   return { chi, thu };
 }
+function balance() { let b = 0; for (const e of S.entries) b += flowOf(e) * e.amount; return b; }
+const sgnMoney = (v) => (v < 0 ? '−' : '') + money(Math.abs(v));
 const byTime = (a, b) => (b.date + b.time + b.created).localeCompare(a.date + a.time + a.created);
 function byDay() {
   const m = new Map();
   for (const e of S.entries) {
+    if (e.excl) continue;
     let d = m.get(e.date);
     if (!d) { d = { chi: 0, thu: 0, items: [], cover: null, photos: 0 }; m.set(e.date, d); }
     const t = typeOf(e);
@@ -256,7 +263,7 @@ function loans() {
   let lent = 0, owe = 0;
   for (const e of S.entries) {
     const c = catOf(e.cat);
-    if (c.type !== 'vay') continue;
+    if (c.type !== 'vay' || e.excl) continue;
     const who = (e.who || '').trim() || 'Không tên';
     const p = people.get(who) || { who, lent: 0, owe: 0, n: 0 };
     const id = c.root.id;
@@ -306,12 +313,12 @@ function monthNav(scope, view, extra) {
 }
 function signed(e) {
   const f = flowOf(e);
-  return '<span class="it-a' + (f > 0 ? ' inc' : '') + '">' + (f > 0 ? '+' : '') + money(e.amount) + '</span>';
+  return '<span class="it-a' + (e.excl ? ' muted' : f > 0 ? ' inc' : '') + '">' + (f > 0 ? '+' : '') + money(e.amount) + '</span>';
 }
 function itemRow(e, i, withDate) {
   const c = catOf(e.cat);
   const th = e.thumb ? '<span class="th" style="background-image:url(' + thumbUrl(e) + ')"></span>' : '<span class="th" style="background:' + c.color + ';border-radius:50%">' + svg(CI[c.icon] || CI.dots, 22) + '</span>';
-  const sub = c.name + (e.who ? ' · ' + esc(e.who) : '') + ' · ' + (withDate ? +e.date.slice(8) + '/' + +e.date.slice(5, 7) : e.time);
+  const sub = (e.excl ? '<span class="xtag">Không tính</span>' : '') + c.name + (e.who ? ' · ' + esc(e.who) : '') + ' · ' + (withDate ? +e.date.slice(8) + '/' + +e.date.slice(5, 7) : e.time);
   return '<button class="item" style="--i:' + (i || 0) + '" data-act="edit" data-id="' + e.id + '">' + th + '<span class="it-main"><span class="it-t">' + esc(e.note || c.name) + '</span><span class="it-s">' + sub + '</span></span>' + signed(e) + '</button>';
 }
 const backHead = (title) => '<button class="back" data-act="subback">' + svg(IC.left, 26, 2.2) + esc(title) + '</button>';
@@ -322,7 +329,7 @@ function viewHome() {
   const now = new Date(), k = S.k, days = byDay();
   const view = new Date(now.getFullYear(), now.getMonth() + S.off, 1), Y = view.getFullYear(), M = view.getMonth();
   const cur = totals(monthEntries(now.getFullYear(), now.getMonth()));
-  const td = days.get(dkey(now)), bsum = budgetSummary(monthEntries(now.getFullYear(), now.getMonth()));
+  const bal = balance(), td = days.get(dkey(now)), bsum = budgetSummary(monthEntries(now.getFullYear(), now.getMonth()));
   const pct = bsum && bsum.total ? Math.round(bsum.spent / bsum.total * 100) : 0;
   const n = dim(Y, M), lead = (new Date(Y, M, 1).getDay() + 6) % 7;
   let cells = '', photos = 0;
@@ -350,7 +357,8 @@ function viewHome() {
   const L = loans();
   return '<header class="head"><div class="headrow"><div class="date">' + DAYS[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1) + '</div><button class="gearbtn" data-act="sub" data-page="set" aria-label="Cài đặt">' + svg(IC.set, 20, 1.9) + '</button></div><h1>' + greet + '</h1><div class="pill">' + svg(k === 'toi' ? IC.moon : IC.sun, 16, 1.8) + '<span>' + sky + ' · <span id="clk">' + hhmm(now) + '</span></span></div></header>'
     + '<div class="spacer"></div>'
-    + '<section class="glass card sum"><div class="row" style="align-items:flex-end"><div class="col"><span class="lbl">Đã chi tháng ' + (now.getMonth() + 1) + '</span><span class="big">' + money(cur.chi) + '</span></div><div class="col" style="align-items:flex-end"><span class="lbl">Đã thu</span><span class="inc" style="font-size:16px;font-weight:700">+' + money(cur.thu) + '</span></div></div>'
+    + '<section class="glass card sum"><button class="row lnk" data-act="adjust" style="padding:0;align-items:flex-end"><span class="col"><span class="lbl">Số dư hiện có</span><span class="big"' + (bal < 0 ? ' style="color:var(--danger)"' : '') + '>' + sgnMoney(bal) + '</span></span><span class="chip" style="min-height:32px;padding:4px 10px">' + svg(CI.adjust, 15) + 'Điều chỉnh</span></button>'
+    + '<div class="twin"><div class="mini"><span class="lbl">Chi tháng ' + (now.getMonth() + 1) + '</span><b>' + money(cur.chi) + '</b></div><div class="mini"><span class="lbl">Thu tháng ' + (now.getMonth() + 1) + '</span><b class="inc">+' + money(cur.thu) + '</b></div></div>'
     + (bsum ? '<button class="row lnk" data-act="tab" data-tab="budget" style="padding:0"><div class="bar"><i style="width:' + Math.min(pct, 100) + '%;background:' + ratioColor(pct / 100) + '"></i></div><span class="lbl">' + pct + '% ngân sách · Hôm nay <b class="acc">' + short(td ? td.chi : 0) + '</b></span></button>'
       : '<div class="row"><span class="lbl">Hôm nay đã chi <b class="acc">' + money(td ? td.chi : 0) + '</b></span><button class="chip" data-act="tab" data-tab="budget" style="min-height:34px;padding:4px 12px">Đặt ngân sách</button></div>') + '</section>'
     + '<section class="glass cal">' + monthNav('home', view, badge)
@@ -388,7 +396,7 @@ function viewList() {
 
 function viewStats() {
   const now = new Date(), view = new Date(now.getFullYear(), now.getMonth() + S.soff, 1), Y = view.getFullYear(), M = view.getMonth();
-  const list = monthEntries(Y, M), t = totals(list);
+  const list = monthEntries(Y, M).filter((e) => !e.excl), t = totals(list);
   const pv = new Date(Y, M - 1, 1), prev = totals(monthEntries(pv.getFullYear(), pv.getMonth())).chi;
   const n = dim(Y, M), elapsed = S.soff === 0 ? now.getDate() : n;
   const daySums = Array(n).fill(0);
@@ -436,7 +444,7 @@ function viewSettings() {
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.2</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.3</p>';
 }
 
 function viewCats() {
@@ -455,20 +463,62 @@ function viewBills() {
     + '<button class="btn" data-act="billnew">' + svg(IC.plus, 18, 2) + 'Thêm hóa đơn</button></section>';
 }
 
+const whoOf = (e) => (e.who || '').trim() || 'Không tên';
+const avatar = (name) => '<span class="ci lg" style="background:#5c6b8a;font-weight:700;font-size:18px">' + esc((name.trim()[0] || '?').toUpperCase()) + '</span>';
 function viewLoans() {
   const L = loans();
   const rows = L.people.map((p, i) => {
     const parts = [];
     if (p.lent > 0) parts.push('<span class="inc">Nợ bạn ' + money(p.lent) + '</span>');
     if (p.owe > 0) parts.push('Bạn nợ ' + money(p.owe));
-    const done = !parts.length;
-    const btns = (p.lent > 0 ? '<button class="chip" data-act="loanq" data-k="thuno" data-who="' + esc(p.who) + '" data-v="' + p.lent + '">Ghi thu nợ</button>' : '') + (p.owe > 0 ? '<button class="chip" data-act="loanq" data-k="trano" data-who="' + esc(p.who) + '" data-v="' + p.owe + '">Ghi trả nợ</button>' : '');
-    return '<div class="grp" style="--i:' + i + ';padding:10px 0' + (done ? ';opacity:.55' : '') + '"><div class="row"><b style="font-size:15px">' + esc(p.who) + '</b><span class="lbl">' + p.n + ' lần</span></div><div style="font-size:14px;margin:4px 0 8px">' + (done ? 'Đã xong' : parts.join(' · ')) + '</div>' + (btns ? '<div class="chips">' + btns + '</div>' : '') + '</div>';
+    return '<button class="brow" style="--i:' + i + ';align-items:center' + (parts.length ? '' : ';opacity:.55') + '" data-act="person" data-who="' + esc(p.who) + '">' + avatar(p.who)
+      + '<span class="bmain"><b>' + esc(p.who) + '</b><span style="font-size:13px">' + (parts.length ? parts.join(' · ') : 'Đã trả xong') + '</span><span class="lbl">' + p.n + ' khoản</span></span>' + svg(IC.right, 18) + '</button>';
   }).join('');
   return backHead('Vay / Nợ')
     + '<section class="glass card"><div class="twin"><div class="mini"><span class="lbl">Người khác nợ bạn</span><b class="inc">' + money(L.lent) + '</b></div><div class="mini"><span class="lbl">Bạn đang nợ</span><b>' + money(L.owe) + '</b></div></div>'
     + '<div class="twin"><button class="btn ghost" data-act="loannew" data-k="chovay">Cho vay</button><button class="btn ghost" data-act="loannew" data-k="divay">Đi vay</button></div></section>'
-    + '<section class="glass card"><h2 class="sec">Theo người</h2>' + (rows || '<p class="note">Chưa có khoản vay nào. Khi cho ai vay hoặc mượn tiền ai, ghi vào đây kèm tên người đó để app tự tính còn nợ bao nhiêu.</p>') + '</section>';
+    + '<section class="glass card"><div class="row"><h2 class="sec">Theo người</h2>' + (rows ? '<span class="lbl">Bấm để xem, sửa, xoá</span>' : '') + '</div>' + (rows ? '<div>' + rows + '</div>' : '<p class="note">Chưa có khoản vay nào. Khi cho ai vay hoặc mượn tiền ai, ghi vào đây kèm tên người đó để app tự tính còn nợ bao nhiêu.</p>') + '</section>';
+}
+function personItems(who) { return S.entries.filter((e) => catOf(e.cat).type === 'vay' && whoOf(e) === who).sort(byTime); }
+function openPerson(who, anim) {
+  S.personWho = who;
+  const items = personItems(who), p = loans().people.find((x) => x.who === who) || { lent: 0, owe: 0 };
+  const lent = Math.max(0, p.lent), owe = Math.max(0, p.owe), w = esc(who);
+  const quick = '<button class="chip" data-act="loanq" data-k="chovay" data-who="' + w + '" data-v="0">Cho vay thêm</button>'
+    + (lent ? '<button class="chip" data-act="loanq" data-k="thuno" data-who="' + w + '" data-v="' + lent + '">Ghi thu nợ</button>' : '')
+    + '<button class="chip" data-act="loanq" data-k="divay" data-who="' + w + '" data-v="0">Vay thêm</button>'
+    + (owe ? '<button class="chip" data-act="loanq" data-k="trano" data-who="' + w + '" data-v="' + owe + '">Ghi trả nợ</button>' : '');
+  openSheet('<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:12px">' + avatar(who) + '<div class="col"><h2 style="margin:0">' + w + '</h2><span class="lbl">' + items.length + ' khoản vay/nợ</span></div></div>'
+    + '<div class="twin" style="margin-bottom:10px"><div class="mini"><span class="lbl">Còn nợ bạn</span><b class="inc">' + money(lent) + '</b></div><div class="mini"><span class="lbl">Bạn còn nợ</span><b>' + money(owe) + '</b></div></div>'
+    + '<div class="chips" style="margin-bottom:12px">' + quick + '</div>'
+    + '<h3 class="sec" style="margin:4px 0">Lịch sử · bấm một khoản để sửa hoặc xoá</h3>'
+    + (items.length ? items.map((e, i) => itemRow(e, i, true)).join('') : '<div class="empty">Không còn khoản nào.</div>')
+    + '<div class="stack" style="margin-top:14px"><button class="btn ghost" data-act="prename">' + svg(IC.pen, 18) + 'Đổi tên</button>'
+    + (items.length ? '<button class="btn danger" data-act="pdel">Xoá ' + w + ' và ' + items.length + ' khoản vay/nợ</button>' : '') + '</div>', anim || 'u');
+}
+function openRename() {
+  openSheet('<div class="row" style="margin-bottom:8px;justify-content:flex-start"><button class="icb" data-act="pback" aria-label="Quay lại">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Đổi tên</h2></div>'
+    + '<label class="field"><span>Tên mới cho “' + esc(S.personWho) + '”</span><input class="inp" id="f-pname" maxlength="40" value="' + esc(S.personWho === 'Không tên' ? '' : S.personWho) + '"></label>'
+    + '<p class="note" style="margin-bottom:14px">Tên mới áp dụng cho tất cả khoản vay/nợ với người này. Nếu trùng tên một người khác, hai người sẽ được gộp lại.</p>'
+    + '<button class="btn" data-act="psave">Lưu tên</button>', 'r');
+}
+async function renamePerson() {
+  const name = ($('#f-pname').value || '').trim();
+  if (!name) { toast('Nhập tên trước nhé'); return; }
+  const items = personItems(S.personWho);
+  items.forEach((e) => { e.who = name; });
+  await DB.putMany(items);
+  render(); openPerson(name, 'l');
+  toast('Đã đổi tên thành ' + name);
+}
+async function deletePerson(btn) {
+  if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Bấm lần nữa để xoá hẳn (số dư sẽ tính lại)'; return; }
+  const who = S.personWho, ids = personItems(who).map((e) => e.id);
+  await DB.delMany(ids);
+  ids.forEach(dropUrl);
+  S.entries = S.entries.filter((e) => !ids.includes(e.id));
+  closeSheet(); render(); syncWidget();
+  toast('Đã xoá ' + who + ' và ' + ids.length + ' khoản vay/nợ');
 }
 
 const VIEWS = { home: viewHome, list: viewList, budget: viewBudget, stats: viewStats, set: viewSettings, cats: viewCats, bills: viewBills, loans: viewLoans };
@@ -543,7 +593,7 @@ function closeSheet(fromPop) {
   root.querySelector('.sheet').classList.remove('show');
   setTimeout(() => { if (!S.sheetOpen) root.innerHTML = ''; }, 280);
   if (S.draftUrl) { URL.revokeObjectURL(S.draftUrl); S.draftUrl = null; }
-  S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.afterSave = null;
+  S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.adraft = null; S.afterSave = null;
   if (!fromPop && history.state && history.state.sheet) { S.skipPop = true; history.back(); }
 }
 window.addEventListener('popstate', () => {
@@ -574,7 +624,7 @@ function openDay(key) {
 function openEntry(e, preset) {
   const now = new Date(), p = preset || {};
   const cat = e.cat || p.cat || lastCat(p.type || 'chi');
-  S.draft = { id: e.id || null, amount: e.amount || p.amount || 0, cat, note: e.note || '', who: e.who || p.who || '', date: e.date || S.pendingDate || dkey(now), time: e.time || hhmm(now), photo: e.photo || null, thumb: e.thumb || null, created: e.created || Date.now() };
+  S.draft = { id: e.id || null, excl: !!e.excl, amount: e.amount || p.amount || 0, cat, note: e.note || '', who: e.who || p.who || '', date: e.date || S.pendingDate || dkey(now), time: e.time || hhmm(now), photo: e.photo || null, thumb: e.thumb || null, created: e.created || Date.now(), src: e.src };
   renderEntry('u');
 }
 function renderEntry(anim) {
@@ -585,21 +635,23 @@ function renderEntry(anim) {
     ? '<button class="preview" data-act="zoom" aria-label="Xem ảnh lớn"><img src="' + S.draftUrl + '" alt="Ảnh khoản này"></button><div class="chips" style="margin:10px 0 14px"><button class="chip" data-act="rephoto">' + svg(IC.cam, 16) + 'Chụp lại</button><button class="chip" data-act="repick">' + svg(IC.img, 16) + 'Ảnh khác</button><button class="chip" data-act="rmphoto">Bỏ ảnh</button></div>'
     : '<div class="chips" style="margin-bottom:14px"><button class="chip" data-act="rephoto">' + svg(IC.cam, 16) + 'Chụp ảnh</button><button class="chip" data-act="repick">' + svg(IC.img, 16) + 'Chọn ảnh</button></div>';
   const recents = ((S.settings.recent || {})[type] || []).filter((id) => id !== d.cat && cats().map[id] && !cats().map[id].hidden).slice(0, 4);
-  const lent = c.root.id === 'chovay' || c.root.id === 'thuno';
-  openSheet('<h2>' + (isNew ? 'Ghi khoản mới' : 'Sửa khoản') + '</h2>'
-    + segHtml('etype', TYPES, type, 'seg3') + '<div style="height:14px"></div>' + photo
+  const lent = c.root.id === 'chovay' || c.root.id === 'thuno', sys = !!c.sys;
+  const exclRow = '<button class="switchrow" data-act="exclt"' + (sys ? ' disabled' : '') + '><span><b>Không tính vào báo cáo</b><span class="lbl" style="display:block">Chỉ hiện trong Ghi chép, vẫn tính vào số dư. Không cộng vào tổng chi/thu, ngân sách, thống kê.</span></span><span class="switch' + (d.excl || sys ? ' on' : '') + '"><i></i></span></button>';
+  openSheet('<h2>' + (sys ? 'Điều chỉnh số dư' : isNew ? 'Ghi khoản mới' : 'Sửa khoản') + '</h2>'
+    + (sys ? '<p class="note" style="margin-bottom:12px">Giao dịch do app tạo khi bạn điều chỉnh số dư (' + (c.type === 'thu' ? 'tăng' : 'giảm') + ' số dư).</p>' : segHtml('etype', TYPES, type, 'seg3') + '<div style="height:14px"></div>' + photo)
     + '<label class="field"><span>Số tiền</span><div class="moneywrap"><input class="inp money' + (flowOf({ cat: d.cat }) > 0 ? ' inc' : '') + '" id="f-amt" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (d.amount ? num(d.amount) : '') + '"><span class="cur">đ</span></div></label>'
     + '<div class="chips" style="margin:-6px 0 14px"><button class="chip" data-act="k000">+000</button><button class="chip" data-act="qa" data-v="20000">20k</button><button class="chip" data-act="qa" data-v="50000">50k</button><button class="chip" data-act="qa" data-v="100000">100k</button><button class="chip" data-act="qa" data-v="500000">500k</button></div>'
-    + '<div class="field"><span>Nhóm</span><button class="pickbtn" data-act="pickcat" data-mode="entry">' + catIcon(c) + '<span style="flex:1;min-width:0"><b>' + esc(c.name) + '</b>' + (c.parent ? '<span class="lbl">' + esc(c.root.name) + '</span>' : '') + '</span>' + svg(IC.right, 18) + '</button>'
-    + (recents.length ? '<div class="chips" style="margin-top:8px">' + recents.map((id) => { const r = catOf(id); return '<button class="chip" data-act="qcat" data-cat="' + id + '">' + catIcon(r, 'sm') + esc(r.name) + '</button>'; }).join('') + '</div>' : '') + '</div>'
+    + (sys ? '' : '<div class="field"><span>Nhóm</span><button class="pickbtn" data-act="pickcat" data-mode="entry">' + catIcon(c) + '<span style="flex:1;min-width:0"><b>' + esc(c.name) + '</b>' + (c.parent ? '<span class="lbl">' + esc(c.root.name) + '</span>' : '') + '</span>' + svg(IC.right, 18) + '</button>'
+    + (recents.length ? '<div class="chips" style="margin-top:8px">' + recents.map((id) => { const r = catOf(id); return '<button class="chip" data-act="qcat" data-cat="' + id + '">' + catIcon(r, 'sm') + esc(r.name) + '</button>'; }).join('') + '</div>' : '') + '</div>')
     + (type === 'vay' ? '<label class="field"><span>' + (lent ? 'Người vay' : 'Người cho bạn vay') + '</span><input class="inp" id="f-who" maxlength="40" placeholder="Ví dụ: Minh" value="' + esc(d.who) + '"></label>' : '')
     + '<label class="field"><span>Ghi chú</span><input class="inp" id="f-note" maxlength="80" placeholder="' + (type === 'thu' ? 'Ví dụ: Lương tháng 12' : 'Ví dụ: Cơm tấm với bạn') + '" value="' + esc(d.note) + '"></label>'
     + '<label class="field"><span>Ngày</span><input class="inp" type="date" id="f-date" value="' + d.date + '" max="' + dkey(new Date()) + '"></label>'
+    + exclRow
     + '<button class="btn" data-act="save">Lưu</button>'
     + (isNew ? '' : '<button class="btn danger" data-act="del" style="margin-top:6px">Xoá khoản này</button>'), anim);
 }
 function setAmount(v, id) {
-  const tgt = id === 'f-bamt' ? S.bdraft : id === 'f-gamt' ? S.gdraft : S.draft;
+  const tgt = id === 'f-bamt' ? S.bdraft : id === 'f-gamt' ? S.gdraft : id === 'f-adj' ? S.adraft : S.draft;
   if (!tgt) return;
   tgt.amount = Math.max(0, Math.min(999999999999, Math.round(v)));
   const a = $('#' + (id || 'f-amt')); if (a) a.value = tgt.amount ? num(tgt.amount) : '';
@@ -609,12 +661,13 @@ async function saveDraft() {
   if (!d.amount) { toast('Nhập số tiền trước nhé'); const a = $('#f-amt'); if (a) a.focus(); return; }
   if (!d.date) d.date = dkey(new Date());
   const c = catOf(d.cat);
-  const e = { id: d.id || uid(), date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', photo: d.photo, thumb: d.thumb, created: d.created };
+  const e = { id: d.id || uid(), excl: !!d.excl || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', photo: d.photo, thumb: d.thumb, created: d.created };
   try { await DB.put(e); } catch (err) { toast('Không lưu được: ' + (err && err.name === 'QuotaExceededError' ? 'máy hết dung lượng' : 'lỗi bộ nhớ')); return; }
   dropUrl(e.id);
   const i = S.entries.findIndex((x) => x.id === e.id);
   if (i >= 0) S.entries[i] = e; else S.entries.push(e);
-  rememberCat(e.cat); saveSettings();
+  if (!c.sys) rememberCat(e.cat);
+  saveSettings();
   const after = S.afterSave; S.afterSave = null;
   closeSheet();
   toast('Đã lưu ' + (flowOf(e) > 0 ? '+' : '') + money(e.amount));
@@ -636,6 +689,34 @@ function askPersist() {
   if (S.persistAsked || !navigator.storage || !navigator.storage.persist) return;
   S.persistAsked = true;
   navigator.storage.persist().catch(() => {});
+}
+
+/* ---------- balance adjustment ---------- */
+function openAdjust() {
+  const bal = balance();
+  S.adraft = { amount: Math.max(0, bal) };
+  openSheet('<h2>Điều chỉnh số dư</h2>'
+    + '<p class="note" style="margin-bottom:12px">Nhập số tiền bạn đang thực sự có (tiền mặt cộng tài khoản). App sẽ ghi phần chênh lệch thành một giao dịch <b>không tính vào báo cáo</b>: số dư đúng mà thống kê và ngân sách không bị lệch.</p>'
+    + '<div class="mini" style="margin-bottom:12px"><span class="lbl">Số dư app đang tính</span><b>' + sgnMoney(bal) + '</b></div>'
+    + '<label class="field"><span>Số dư thực tế của bạn</span><div class="moneywrap"><input class="inp money" id="f-adj" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (S.adraft.amount ? num(S.adraft.amount) : '') + '"><span class="cur">đ</span></div></label>'
+    + '<p class="note" id="adjdiff" style="margin-bottom:14px"></p>'
+    + '<button class="btn" data-act="adjsave">Cập nhật số dư</button>', 'u');
+  adjDiff();
+}
+function adjDiff() {
+  const el = $('#adjdiff'); if (!el || !S.adraft) return;
+  const diff = S.adraft.amount - balance();
+  el.innerHTML = diff === 0 ? 'Số dư đã khớp, không cần điều chỉnh.' : 'Sẽ ghi một khoản điều chỉnh <b class="' + (diff > 0 ? 'inc' : '') + '">' + (diff > 0 ? '+' : '−') + money(Math.abs(diff)) + '</b> vào hôm nay.';
+}
+async function saveAdjust() {
+  const diff = S.adraft.amount - balance();
+  if (!diff) { closeSheet(); toast('Số dư đã khớp'); return; }
+  const now = new Date();
+  const e = { id: uid(), excl: true, date: dkey(now), time: hhmm(now), amount: Math.abs(diff), cat: diff > 0 ? 'dctang' : 'dcgiam', type: diff > 0 ? 'thu' : 'chi', note: 'Điều chỉnh số dư', who: '', photo: null, thumb: null, created: Date.now() };
+  await DB.put(e);
+  S.entries.push(e);
+  closeSheet(); render();
+  toast('Số dư hiện có: ' + sgnMoney(balance()));
 }
 
 /* ---------- category picker (for entries and bills) ---------- */
@@ -759,7 +840,7 @@ ALL_CAT.root = ALL_CAT;
 const bcat = (id) => id === '*' ? ALL_CAT : catOf(id);
 const budgetList = () => S.settings.budgets || (S.settings.budgets = []);
 function inBudget(b, e) {
-  if (typeOf(e) !== 'chi') return false;
+  if (e.excl || typeOf(e) !== 'chi') return false;
   if (b.cat === '*') return true;
   const c = catOf(e.cat);
   return c.id === b.cat || c.root.id === b.cat;
@@ -841,7 +922,7 @@ function saveBudget() {
   toast('Đã lưu ngân sách ' + bcat(d.cat).name);
 }
 function budgetWarn(e) {
-  if (typeOf(e) !== 'chi') return;
+  if (e.excl || typeOf(e) !== 'chi') return;
   const d = pkey(e.date), list = monthEntries(d.getFullYear(), d.getMonth());
   for (const b of budgetList()) {
     if (!b.amount || !inBudget(b, e)) continue;
@@ -853,7 +934,7 @@ function budgetWarn(e) {
 
 /* ================= group detail & donut ================= */
 function openGroup(id, Y, M) {
-  const c = catOf(id), list = monthEntries(Y, M).filter((e) => catOf(e.cat).root.id === id).sort(byTime);
+  const c = catOf(id), list = monthEntries(Y, M).filter((e) => !e.excl && catOf(e.cat).root.id === id).sort(byTime);
   const total = sumOf(list), subs = new Map();
   list.forEach((e) => { const k = catOf(e.cat).id; subs.set(k, (subs.get(k) || 0) + e.amount); });
   const chips = subs.size > 1 ? '<div class="chips" style="margin-bottom:8px">' + [...subs].sort((a, b) => b[1] - a[1]).map(([sid, v]) => { const s = catOf(sid); return '<span class="chip" style="cursor:default">' + catIcon(s, 'sm') + esc(s.name) + ' · ' + short(v) + '</span>'; }).join('') + '</div>' : '';
@@ -865,7 +946,7 @@ function openGroup(id, Y, M) {
 const DPAL = ['#e2557f', '#3b8fd6', '#e8a33d', '#3fa58f', '#8c5f93', '#e07a3f', '#5c6b8a', '#2e9e5b', '#c0504d', '#8b5e48'];
 function donutHtml(list, type, Y, M) {
   const m = new Map();
-  for (const e of list) { const c = catOf(e.cat); if (c.type === type) m.set(c.root.id, (m.get(c.root.id) || 0) + e.amount); }
+  for (const e of list) { const c = catOf(e.cat); if (c.type === type && !e.excl) m.set(c.root.id, (m.get(c.root.id) || 0) + e.amount); }
   const arr = [...m.entries()].sort((a, b) => b[1] - a[1]), total = arr.reduce((a, x) => a + x[1], 0);
   if (!total) return '';
   const R = 52, C = 2 * Math.PI * R;
@@ -917,7 +998,8 @@ const HEADS = {
   amount: ['amount', 'so tien', 'gia tri', 'money', 'value', 'tien'],
   note: ['note', 'ghi chu', 'mo ta', 'description', 'memo', 'notes', 'noi dung'],
   who: ['with', 'voi', 'nguoi', 'contact', 'doi tuong'],
-  type: ['type', 'loai', 'loai giao dich', 'transaction type']
+  type: ['type', 'loai', 'loai giao dich', 'transaction type'],
+  excl: ['exclude report', 'exclude from report', 'khong tinh vao bao cao', 'khong tinh bao cao', 'bo qua bao cao']
 };
 const isDateCell = (s) => /\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}/.test(s);
 function parseAmount(s) {
@@ -971,7 +1053,8 @@ const ML_SYN = {
   'selling': 'banhang', 'ban do': 'banhang', 'other income': 'thukhac', 'thu nhap khac': 'thukhac', 'collect interest': 'lai',
   'loan': 'chovay', 'cho vay': 'chovay', 'debt': 'divay', 'di vay': 'divay', 'debt collection': 'thuno', 'thu no': 'thuno', 'repayment': 'trano', 'tra no': 'trano'
 };
-const ML_SKIP = ['transfer', 'chuyen tien', 'outgoing transfer', 'incoming transfer', 'dieu chinh so du', 'adjust balance', 'balance adjustment', 'chuyen khoan noi bo', 'chuyen tien di', 'chuyen tien den'];
+const ML_SKIP = ['transfer', 'chuyen tien', 'outgoing transfer', 'incoming transfer', 'chuyen khoan noi bo', 'chuyen tien di', 'chuyen tien den'];
+const ML_ADJ = ['dieu chinh so du', 'adjust balance', 'balance adjustment', 'dieu chinh'];
 function matchCat(name, type) {
   const k = norm(name);
   const syn = ML_SYN[k];
@@ -1021,9 +1104,11 @@ async function startImport(file) {
       const catName = (c.cat !== undefined && r[c.cat]) || '';
       const k = norm(catName);
       if (k && ML_SKIP.some((s) => k === s || k.startsWith(s + ' '))) { skipped++; return; }
+      const excl = c.excl !== undefined && /^(true|yes|1|co|x)$/i.test(norm(r[c.excl] || ''));
+      if (k && ML_ADJ.includes(k)) { recs.push({ p, amount: Math.abs(a), catName, note: (c.note !== undefined && r[c.note]) || 'Điều chỉnh số dư', who: '', type: a < 0 ? 'chi' : 'thu', fixed: a < 0 ? 'dcgiam' : 'dctang', excl: true }); return; }
       let type = anyNeg ? (a < 0 ? 'chi' : 'thu') : null;
       if (c.type !== undefined) { const t = norm(r[c.type] || ''); if (/thu|income/.test(t)) type = 'thu'; else if (/chi|expense/.test(t)) type = 'chi'; }
-      recs.push({ p, amount: Math.abs(a), catName: catName || (type === 'thu' ? 'Thu nhập khác' : 'Các chi phí khác'), note: c.note !== undefined ? r[c.note] || '' : '', who: c.who !== undefined ? r[c.who] || '' : '', type });
+      recs.push({ p, amount: Math.abs(a), catName: catName || (type === 'thu' ? 'Thu nhập khác' : 'Các chi phí khác'), note: c.note !== undefined ? r[c.note] || '' : '', who: c.who !== undefined ? r[c.who] || '' : '', type, excl });
     });
     if (!recs.length) throw new Error('empty');
     S.imp = { recs, order, skipped, bad, cols: c, names: f.names, file: file.name, mode: 'new', over: {} };
@@ -1037,13 +1122,13 @@ async function startImport(file) {
 function impGroups() {
   const g = new Map();
   for (const r of S.imp.recs) {
-    let type = r.type, target = null;
-    const syn = ML_SYN[norm(r.catName)];
+    let type = r.type, target = r.fixed || null;
+    const syn = r.fixed ? null : ML_SYN[norm(r.catName)];
     if (syn && cats().map[syn] && (cats().map[syn].type === 'vay' || !type || cats().map[syn].type === type)) { target = syn; type = cats().map[syn].type; }
     if (!type) type = matchCat(r.catName, 'thu') ? 'thu' : 'chi';
     if (!target) target = matchCat(r.catName, type);
-    const k = type + '|' + norm(r.catName);
-    const x = g.get(k) || { k, type, name: r.catName, n: 0, sum: 0, target };
+    const k = (r.fixed ? r.fixed : type) + '|' + norm(r.catName);
+    const x = g.get(k) || { k, type, name: r.catName + (r.fixed ? (r.fixed === 'dctang' ? ' (tăng)' : ' (giảm)') : ''), n: 0, sum: 0, target };
     x.n++; x.sum += r.amount;
     g.set(k, x);
     r.k = k;
@@ -1074,7 +1159,7 @@ function renderImport(anim) {
     + '<p class="note" style="margin-bottom:10px">' + esc(imp.file) + ' · ' + imp.recs.length + ' giao dịch' + (dates.length ? ' · từ ' + dayName(pkey(dates[0])) + ' đến ' + dayName(pkey(dates[dates.length - 1])) : '') + '</p>'
     + '<div class="twin" style="margin-bottom:8px"><div class="mini"><span class="lbl">Khoản chi · ' + t.chi[0] + '</span><b>' + money(t.chi[1]) + '</b></div><div class="mini"><span class="lbl">Khoản thu · ' + t.thu[0] + '</span><b class="inc">+' + money(t.thu[1]) + '</b></div></div>'
     + (t.vay[0] ? '<p class="note">Vay/Nợ: ' + t.vay[0] + ' giao dịch · ' + money(t.vay[1]) + '</p>' : '')
-    + '<p class="note" style="margin:6px 0 12px">' + [imp.skipped ? 'Bỏ qua ' + imp.skipped + ' giao dịch chuyển tiền/điều chỉnh số dư' : '', imp.bad ? imp.bad + ' dòng không đọc được' : '', dups ? dups + ' giao dịch đã có sẵn sẽ không nhập lại' : ''].filter(Boolean).join(' · ') + '</p>'
+    + '<p class="note" style="margin:6px 0 12px">' + [imp.skipped ? 'Bỏ qua ' + imp.skipped + ' giao dịch chuyển tiền giữa các ví' : '', imp.recs.some((r) => r.excl) ? imp.recs.filter((r) => r.excl).length + ' giao dịch sẽ được đánh dấu không tính vào báo cáo' : '', imp.bad ? imp.bad + ' dòng không đọc được' : '', dups ? dups + ' giao dịch đã có sẵn sẽ không nhập lại' : ''].filter(Boolean).join(' · ') + '</p>'
     + '<div class="field"><span>Cách ghi ngày trong file</span>' + segHtml('imporder', [['dmy', 'Ngày/Tháng/Năm'], ['mdy', 'Tháng/Ngày/Năm']], imp.order, 'seg2') + '<span class="lbl">Ví dụ dòng đầu: “' + esc(imp.recs[0].p.slice(0, 3).join('/')) + '” → ' + (sd ? dayName(pkey(sd.date)) + '/' + sd.date.slice(0, 4) : 'không hợp lệ') + '</span></div>'
     + (unmatched ? '<div class="field"><span>' + unmatched + ' nhóm chưa có trong My Wallet</span>' + segHtml('impmode', [['new', 'Tạo nhóm mới'], ['other', 'Đưa vào nhóm Khác']], imp.mode, 'seg2') + '</div>' : '')
     + '<div class="field"><span>Ghép nhóm (bấm để đổi)</span><div>' + rows + '</div></div>'
@@ -1101,7 +1186,7 @@ async function doImport(btn) {
     const d = toDate(r.p, imp.order);
     if (!d) return;
     const cat = made[r.k], c = catOf(cat);
-    const e = { id: uid() + i.toString(36), date: d.date, time: d.time, amount: r.amount, cat, type: c.type, note: String(r.note).slice(0, 80), who: c.type === 'vay' ? String(r.who || r.note || '').slice(0, 40) : '', photo: null, thumb: null, created: Date.now() + i, src: 'ml' };
+    const e = { id: uid() + i.toString(36), excl: !!r.excl || !!c.sys, date: d.date, time: d.time, amount: r.amount, cat, type: c.type, note: String(r.note).slice(0, 80), who: c.type === 'vay' ? String(r.who || r.note || '').slice(0, 40) : '', photo: null, thumb: null, created: Date.now() + i, src: 'ml' };
     const k = dupKey(e);
     if (existing.has(k)) return;
     existing.add(k);
@@ -1116,7 +1201,7 @@ async function doImport(btn) {
 async function undoImport(btn) {
   if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Bấm lần nữa để xoá các giao dịch đã nhập'; return; }
   const ids = S.entries.filter((e) => e.src === 'ml').map((e) => e.id);
-  await new Promise((res) => { const tx = DB.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); ids.forEach((id) => st.delete(id)); tx.oncomplete = res; tx.onerror = res; });
+  await DB.delMany(ids);
   S.entries = await DB.all();
   render(); syncWidget();
   toast('Đã xoá ' + ids.length + ' giao dịch nhập từ Money Lover');
@@ -1137,8 +1222,8 @@ function syncWidget() {
   clearTimeout(S.widgetT);
   S.widgetT = setTimeout(async () => {
     const mk = ymOf(new Date()), days = {};
-    for (const e of S.entries) if (e.date.startsWith(mk) && typeOf(e) === 'chi') days[e.date] = (days[e.date] || 0) + e.amount;
-    const last = S.entries.filter((e) => e.photo).sort(byTime)[0];
+    for (const e of S.entries) if (!e.excl && e.date.startsWith(mk) && typeOf(e) === 'chi') days[e.date] = (days[e.date] || 0) + e.amount;
+    const last = S.entries.filter((e) => e.photo && !e.excl).sort(byTime)[0];
     const bs = budgetSummary(monthEntries(new Date().getFullYear(), new Date().getMonth()));
     const msg = { month: mk, days, budget: bs ? bs.total : 0, photoId: last ? last.id : '' };
     try { if (last) msg.photo = await shrink(last.photo, 720); } catch (e) {}
@@ -1172,7 +1257,7 @@ async function restore(file) {
     toast('Đang khôi phục…');
     const blob = async (u) => u ? await (await fetch(u)).blob() : null;
     for (const e of data.entries) {
-      const x = { id: e.id || uid(), date: e.date, time: e.time || '12:00', amount: +e.amount || 0, cat: e.cat || 'khac', type: e.type, note: e.note || '', who: e.who || '', photo: await blob(e.photo), thumb: await blob(e.thumb), created: e.created || Date.now() };
+      const x = { id: e.id || uid(), excl: !!e.excl, src: e.src, date: e.date, time: e.time || '12:00', amount: +e.amount || 0, cat: e.cat || 'khac', type: e.type, note: e.note || '', who: e.who || '', photo: await blob(e.photo), thumb: await blob(e.thumb), created: e.created || Date.now() };
       await DB.put(x); dropUrl(x.id);
     }
     const s = data.settings || {};
@@ -1286,6 +1371,14 @@ document.addEventListener('click', (ev) => {
     case 'ga': setAmount(+b.dataset.v, 'f-gamt'); break;
     case 'gsave': saveBudget(); break;
     case 'grp': openGroup(b.dataset.cat, +b.dataset.y, +b.dataset.m); break;
+    case 'adjust': openAdjust(); break;
+    case 'person': openPerson(b.dataset.who); break;
+    case 'pback': openPerson(S.personWho, 'l'); break;
+    case 'prename': openRename(); break;
+    case 'psave': renamePerson(); break;
+    case 'pdel': deletePerson(b); break;
+    case 'adjsave': saveAdjust(); break;
+    case 'exclt': S.draft.excl = !S.draft.excl; b.querySelector('.switch').classList.toggle('on', S.draft.excl); break;
     case 'mlimport': $('#f-import').click(); break;
     case 'mlundo': undoImport(b); break;
     case 'imporder': S.imp.order = b.dataset.v; renderImport(); break;
@@ -1309,7 +1402,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const t = ev.target, id = t.id;
-  if (id === 'f-amt' || id === 'f-bamt' || id === 'f-gamt') setAmount(digits(t.value), id);
+  if (id === 'f-amt' || id === 'f-bamt' || id === 'f-gamt' || id === 'f-adj') { setAmount(digits(t.value), id); if (id === 'f-adj') adjDiff(); }
   else if (id === 'f-note' && S.draft) S.draft.note = t.value;
   else if (id === 'f-who' && S.draft) S.draft.who = t.value;
   else if (id === 'f-date' && S.draft) S.draft.date = t.value;
