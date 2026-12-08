@@ -6,6 +6,8 @@
 
 Trên Android, mở link bằng Chrome rồi bấm menu ⋮ > **Cài đặt ứng dụng**. Ứng dụng có biểu tượng riêng, mở toàn màn hình và dùng được khi không có mạng.
 
+**Bản Android (có widget):** tải [MyWallet.apk](https://github.com/Sen06-cyber/my-wallet/releases/download/apk-latest/MyWallet.apk) rồi mở file để cài. Chi tiết trong [android/README.md](android/README.md).
+
 ## Dữ liệu
 
 - Khoản chi và ảnh chỉ lưu trên điện thoại (IndexedDB), không gửi lên GitHub hay máy chủ nào. Repo này chỉ chứa mã của ứng dụng.
