@@ -15,7 +15,13 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.webkit.RenderProcessGoneDetail;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -32,6 +38,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 public class MainActivity extends Activity {
     static final String HOME = "https://sen06-cyber.github.io/my-wallet/";
@@ -60,7 +67,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        applyBars(Color.parseColor("#1b2658"), Color.parseColor("#1b2658"));
+        File crash = new File(getFilesDir(), App.CRASH_FILE);
+        if (crash.exists()) {
+            showCrash(crash);
+            return;
+        }
         web = new WebView(this);
         setContentView(web);
         web.setBackgroundColor(Color.parseColor("#1b2658"));
@@ -95,6 +106,16 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                if (web != null) {
+                    web.destroy();
+                    web = null;
+                }
+                recreate();
+                return true;
+            }
+
+            @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) {
                     pageReady = false;
@@ -110,7 +131,42 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl(HOME);
+        applyBars(Color.parseColor("#1b2658"), Color.parseColor("#1b2658"));
         handleIntent(getIntent());
+    }
+
+    void showCrash(File f) {
+        String txt;
+        try {
+            txt = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            txt = e.toString();
+        }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(40, 60, 40, 40);
+        box.setBackgroundColor(Color.parseColor("#1b2658"));
+        TextView title = new TextView(this);
+        title.setText("My Wallet gặp lỗi ở lần mở trước. Hãy chụp màn hình này gửi cho Claude.");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(16);
+        Button again = new Button(this);
+        again.setText("Mở lại app");
+        again.setOnClickListener(v -> {
+            f.delete();
+            recreate();
+        });
+        TextView body = new TextView(this);
+        body.setText(txt);
+        body.setTextColor(Color.parseColor("#FFD3DF"));
+        body.setTextSize(11);
+        body.setTextIsSelectable(true);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(body);
+        box.addView(title);
+        box.addView(again);
+        box.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(box);
     }
 
     @Override
