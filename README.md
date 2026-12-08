@@ -17,7 +17,10 @@ Trên Android, mở link bằng Chrome rồi bấm menu ⋮ > **Cài đặt ứn
 
 | File | Vai trò |
 | --- | --- |
-| `index.html` | Toàn bộ giao diện và logic của ứng dụng |
+| `index.html` | Khung trang |
+| `app.js` | Logic: khoản chi/thu, vay nợ, nhóm, hóa đơn định kỳ, sao lưu |
+| `app.css` | Giao diện và hiệu ứng chuyển cảnh |
+| `scene.js` | Khung cảnh hoa anh đào đổi theo giờ |
 | `sw.js` | Service worker, giúp ứng dụng chạy khi không có mạng |
 | `manifest.webmanifest` | Tên, biểu tượng và cách hiển thị khi cài |
 | `icon-192.png`, `icon-512.png`, `maskable-512.png` | Biểu tượng ứng dụng |
