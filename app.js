@@ -182,6 +182,7 @@ const DB = {
   wrap(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   all() { return this.wrap(this.store('readonly').getAll()); },
   put(e) { return this.wrap(this.store('readwrite').put(e)); },
+  putMany(list) { return new Promise((res, rej) => { const tx = this.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); list.forEach((e) => st.put(e)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
   del(id) { return this.wrap(this.store('readwrite').delete(id)); },
   clear() { return this.wrap(this.store('readwrite').clear()); }
 };
@@ -431,9 +432,11 @@ function viewSettings() {
     + '<section class="glass card"><h2 class="sec">Ứng dụng</h2>' + install + '</section>'
     + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. Mọi thứ chỉ lưu trên máy này, không gửi đi đâu.</p>'
     + '<button class="btn ghost" data-act="backup">Sao lưu ra file</button><button class="btn ghost" data-act="restore">Khôi phục từ file</button>'
+    + '<button class="btn ghost" data-act="mlimport">Nhập từ Money Lover (file CSV)</button>'
+    + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.1</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.2</p>';
 }
 
 function viewCats() {
@@ -638,17 +641,19 @@ function askPersist() {
 /* ---------- category picker (for entries and bills) ---------- */
 function renderPicker(mode) {
   S.pickMode = mode;
-  const sel = mode === 'bill' ? S.bdraft.cat : mode === 'budget' ? S.gdraft.cat : S.draft.cat;
-  const type = mode === 'entry' || !mode ? catOf(sel).type : 'chi';
-  const all = mode === 'budget' ? '<div class="grp"><button class="crow root" data-act="pick" data-cat="*" data-name="tat ca khoan chi">' + catIcon(ALL_CAT) + '<span class="nm">Tất cả khoản chi</span>' + (sel === '*' ? '<span class="check">' + svg(IC.check, 20, 2.4) + '</span>' : '<span class="chev">' + svg(IC.right, 18) + '</span>') + '</button></div>' : '';
+  const impG = mode === 'imp' ? impGroups().find((g) => g.k === S.impK) : null;
+  const sel = mode === 'bill' ? S.bdraft.cat : mode === 'budget' ? S.gdraft.cat : mode === 'imp' ? impTarget(impG) : S.draft.cat;
+  const type = mode === 'imp' ? impG.type : mode === 'entry' || !mode ? catOf(sel).type : 'chi';
+  const all = mode === 'budget' ? '<div class="grp"><button class="crow root" data-act="pick" data-cat="*" data-name="tat ca khoan chi">' + catIcon(ALL_CAT) + '<span class="nm">Tất cả khoản chi</span>' + (sel === '*' ? '<span class="check">' + svg(IC.check, 20, 2.4) + '</span>' : '<span class="chev">' + svg(IC.right, 18) + '</span>') + '</button></div>' : mode === 'imp' ? '<div class="grp"><button class="crow root" data-act="pick" data-cat="__new" data-name="tao nhom moi">' + catIcon({ icon: guessIcon(impG.name), color: '#3fa58f' }) + '<span class="nm">Tạo nhóm mới “' + esc(impG.name) + '”</span>' + (sel === '__new' ? '<span class="check">' + svg(IC.check, 20, 2.4) + '</span>' : '<span class="chev">' + svg(IC.right, 18) + '</span>') + '</button></div>' : '';
   openSheet('<div class="row" style="margin-bottom:8px;justify-content:flex-start"><button class="icb" data-act="pickback" aria-label="Quay lại">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Chọn nhóm</h2></div>'
     + '<input class="inp" id="f-search" placeholder="Tìm nhóm…" autocomplete="off" style="margin-bottom:6px">'
     + '<div id="catlist">' + all + treeHtml(type, 'pick', sel) + '</div>'
-    + (type !== 'vay' ? '<button class="btn ghost" data-act="catnew" data-from="pick" style="margin-top:10px">' + svg(IC.plus, 18, 2) + 'Thêm nhóm mới</button>' : ''), 'r');
+    + (type !== 'vay' && mode !== 'imp' ? '<button class="btn ghost" data-act="catnew" data-from="pick" style="margin-top:10px">' + svg(IC.plus, 18, 2) + 'Thêm nhóm mới</button>' : ''), 'r');
 }
 function pickDone(id) {
   if (S.pickMode === 'bill') { S.bdraft.cat = id; renderBillEdit('l'); }
   else if (S.pickMode === 'budget') { S.gdraft.cat = id; renderBudgetEdit('l'); }
+  else if (S.pickMode === 'imp') { S.imp.over[S.impK] = id; renderImport('l'); }
   else { S.draft.cat = id; renderEntry('l'); }
 }
 
@@ -881,6 +886,242 @@ function donutHtml(list, type, Y, M) {
     + '<div>' + legend + '</div></section>';
 }
 
+/* ================= import from Money Lover (CSV) ================= */
+const norm = (s) => fold(s).replace(/&/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+async function readText(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf);
+  if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder('utf-16be').decode(buf);
+  return new TextDecoder('utf-8').decode(buf).replace(/^﻿/, '');
+}
+function parseCSV(text) {
+  const first = text.split(/\r?\n/).find((l) => l.trim()) || '';
+  const count = (ch) => { let n = 0, q = false; for (const c of first) { if (c === '"') q = !q; else if (c === ch && !q) n++; } return n; };
+  const delim = [',', ';', '\t'].sort((a, b) => count(b) - count(a))[0];
+  const rows = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map((r) => r.map((x) => x.trim())).filter((r) => r.some((x) => x));
+}
+const HEADS = {
+  date: ['date', 'ngay', 'ngay giao dich', 'thoi gian', 'time', 'datetime', 'transaction date'],
+  cat: ['category', 'nhom', 'danh muc', 'hang muc', 'category name', 'ten nhom'],
+  amount: ['amount', 'so tien', 'gia tri', 'money', 'value', 'tien'],
+  note: ['note', 'ghi chu', 'mo ta', 'description', 'memo', 'notes', 'noi dung'],
+  who: ['with', 'voi', 'nguoi', 'contact', 'doi tuong'],
+  type: ['type', 'loai', 'loai giao dich', 'transaction type']
+};
+const isDateCell = (s) => /\d{1,4}[\/\-.]\d{1,2}[\/\-.]\d{1,4}/.test(s);
+function parseAmount(s) {
+  let t = String(s).replace(/−/g, '-').replace(/[^\d.,\-+()]/g, '');
+  if (!/\d/.test(t)) return null;
+  const neg = /^\(|^-|-$/.test(t);
+  t = t.replace(/[-+()]/g, '');
+  const dec = t.match(/[.,](\d{1,2})$/);
+  if (dec) t = t.slice(0, -dec[0].length);
+  const v = +t.replace(/[.,]/g, '');
+  return isNaN(v) ? null : neg ? -v : v;
+}
+function findCols(rows) {
+  for (let r = 0; r < Math.min(rows.length, 12); r++) {
+    const h = rows[r].map(norm), cols = {};
+    for (const k in HEADS) {
+      const i = h.findIndex((x) => HEADS[k].some((kw) => x === kw || (kw.length > 3 && x.startsWith(kw + ' '))));
+      if (i >= 0) cols[k] = i;
+    }
+    if (cols.date !== undefined && cols.amount !== undefined) return { head: r, cols, names: rows[r] };
+  }
+  const body = rows.slice(0, 40), w = Math.max(...body.map((r) => r.length));
+  const score = (f) => [...Array(w).keys()].map((i) => body.filter((r) => r[i] && f(r[i])).length);
+  const ds = score(isDateCell), di = ds.indexOf(Math.max(...ds));
+  const as = score((x) => !isDateCell(x) && parseAmount(x) !== null && /^[\s\-−+(]*[\d.,\s]+(đ|vnd|d)?\)?$/i.test(x)), ai = as.indexOf(Math.max(...as));
+  if (ds[di] < 2 || as[ai] < 2 || di === ai) return null;
+  const txt = [...Array(w).keys()].filter((i) => i !== di && i !== ai);
+  const distinct = (i) => new Set(body.map((r) => r[i] || '')).size;
+  txt.sort((a, b) => distinct(a) - distinct(b));
+  return { head: -1, cols: { date: di, amount: ai, cat: txt[0], note: txt[txt.length - 1] }, names: [] };
+}
+function dateParts(s) {
+  const m = String(s).match(/(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})(?:[ T,]+(\d{1,2}):(\d{2}))?/);
+  return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? null : +m[4], m[5] === undefined ? null : +m[5]] : null;
+}
+function toDate(p, order) {
+  let [a, b, c, hh, mm] = p, y, mo, d;
+  if (a > 31) { y = a; mo = b; d = c; } else if (order === 'mdy') { mo = a; d = b; y = c; } else { d = a; mo = b; y = c; }
+  if (y < 100) y += 2000;
+  if (mo < 1 || mo > 12 || d < 1 || d > dim(y, mo - 1)) return null;
+  return { date: y + '-' + pad(mo) + '-' + pad(d), time: hh !== null && hh < 24 ? pad(hh) + ':' + pad(mm) : '12:00' };
+}
+const ML_SYN = {
+  'food beverage': 'an', 'an uong': 'an', 'restaurants': 'an', 'cafe': 'cafe', 'ca phe': 'cafe', 'transportation': 'xe', 'di chuyen': 'xe', 'fuel': 'xang', 'petrol': 'xang', 'xang dau': 'xang',
+  'vehicle maintenance': 'baoduong', 'shopping': 'mua', 'mua sam': 'mua', 'clothing': 'thoitrang', 'electronics': 'dientu', 'bills utilities': 'hd', 'hoa don tien ich': 'hd',
+  'electricity bill': 'dien', 'electricity': 'dien', 'water bill': 'nuoc', 'water': 'nuoc', 'phone bill': 'hddt', 'internet bill': 'tienich', 'internet': 'tienich', 'gas bill': 'tienich',
+  'entertainment': 'vui', 'giai tri': 'vui', 'streaming service': 'online', 'education': 'giaoduc', 'giao duc': 'giaoduc', 'books': 'hoctap', 'health fitness': 'suckhoe', 'suc khoe': 'suckhoe',
+  'doctor': 'kham', 'sports': 'thethao', 'gifts donations': 'qua', 'qua tang quyen gop': 'qua', 'investment': 'dautu', 'dau tu': 'dautu', 'family': 'giadinh', 'gia dinh': 'giadinh',
+  'home services': 'dvgiadinh', 'home maintenance': 'nha', 'others': 'khac', 'other expense': 'khac', 'chi phi khac': 'khac', 'cac chi phi khac': 'khac', 'khac': 'khac',
+  'salary': 'luong', 'luong': 'luong', 'award': 'thuong', 'bonus': 'thuong', 'thuong': 'thuong', 'interest money': 'lai', 'tien lai': 'lai', 'gifts': 'duoctang', 'duoc tang': 'duoctang',
+  'selling': 'banhang', 'ban do': 'banhang', 'other income': 'thukhac', 'thu nhap khac': 'thukhac', 'collect interest': 'lai',
+  'loan': 'chovay', 'cho vay': 'chovay', 'debt': 'divay', 'di vay': 'divay', 'debt collection': 'thuno', 'thu no': 'thuno', 'repayment': 'trano', 'tra no': 'trano'
+};
+const ML_SKIP = ['transfer', 'chuyen tien', 'outgoing transfer', 'incoming transfer', 'dieu chinh so du', 'adjust balance', 'balance adjustment', 'chuyen khoan noi bo', 'chuyen tien di', 'chuyen tien den'];
+function matchCat(name, type) {
+  const k = norm(name);
+  const syn = ML_SYN[k];
+  if (syn && cats().map[syn] && (!type || cats().map[syn].type === type || cats().map[syn].type === 'vay')) return syn;
+  const c = cats().list.find((x) => norm(x.name) === k && (!type || x.type === type));
+  return c ? c.id : null;
+}
+function guessIcon(name) {
+  const k = ' ' + norm(name) + ' ', has = (...w) => w.some((x) => k.includes(' ' + x + ' ') || k.includes(' ' + x));
+  if (has('ca phe', 'cafe', 'coffee', 'tra sua')) return 'cup';
+  if (has('an', 'com', 'food', 'quan an', 'bun', 'pho')) return 'bowl';
+  if (has('xang', 'grab', 'taxi', 'xe', 'gui xe')) return 'car';
+  if (has('dien')) return 'bolt';
+  if (has('nuoc')) return 'drop';
+  if (has('nha', 'thue nha', 'rent')) return 'house';
+  if (has('thuoc', 'benh', 'kham', 'y te')) return 'medkit';
+  if (has('hoc', 'sach', 'khoa')) return 'book';
+  if (has('qua', 'gift', 'cuoi', 'mung')) return 'gift';
+  if (has('luong', 'salary')) return 'wallet';
+  if (has('game', 'phim', 'film', 'netflix', 'spotify')) return 'game';
+  if (has('ao', 'quan ao', 'giay', 'thoi trang')) return 'shirt';
+  if (has('sieu thi', 'cho', 'mart')) return 'cart';
+  if (has('cho meo', 'thu cung', 'pet', 'meo', 'cho')) return 'paw';
+  if (has('con', 'em be', 'baby', 'sua')) return 'baby';
+  if (has('du lich', 'travel', 've may bay')) return 'plane';
+  if (has('dien thoai', 'phone', 'sim', 'data')) return 'phone';
+  return 'dots';
+}
+const dupKey = (e) => e.date + '|' + e.amount + '|' + norm(e.note || '');
+async function startImport(file) {
+  if (/\.xlsx?$/i.test(file.name)) { openSheet('<h2>Cần file CSV</h2><p class="note">File Excel (.xls) chưa đọc được. Trong Money Lover hãy chọn <b>Xuất CSV</b> thay vì Excel. Hoặc mở file Excel bằng Google Sheets rồi chọn Tệp → Tải xuống → CSV.</p>', 'u'); return; }
+  toast('Đang đọc file…');
+  try {
+    const rows = parseCSV(await readText(file));
+    const f = findCols(rows);
+    if (!f) throw new Error('cols');
+    const c = f.cols, body = rows.slice(f.head + 1);
+    const parts = body.map((r) => dateParts(r[c.date] || '')).filter(Boolean);
+    const order = parts.some((p) => p[0] <= 31 && p[0] > 12) ? 'dmy' : parts.some((p) => p[0] <= 31 && p[1] > 12) ? 'mdy' : 'dmy';
+    const amounts = body.map((r) => parseAmount(r[c.amount] || ''));
+    const anyNeg = amounts.some((v) => v < 0);
+    const recs = [];
+    let skipped = 0, bad = 0;
+    body.forEach((r, i) => {
+      const p = dateParts(r[c.date] || ''), a = amounts[i];
+      if (!p || !a) { bad++; return; }
+      const catName = (c.cat !== undefined && r[c.cat]) || '';
+      const k = norm(catName);
+      if (k && ML_SKIP.some((s) => k === s || k.startsWith(s + ' '))) { skipped++; return; }
+      let type = anyNeg ? (a < 0 ? 'chi' : 'thu') : null;
+      if (c.type !== undefined) { const t = norm(r[c.type] || ''); if (/thu|income/.test(t)) type = 'thu'; else if (/chi|expense/.test(t)) type = 'chi'; }
+      recs.push({ p, amount: Math.abs(a), catName: catName || (type === 'thu' ? 'Thu nhập khác' : 'Các chi phí khác'), note: c.note !== undefined ? r[c.note] || '' : '', who: c.who !== undefined ? r[c.who] || '' : '', type });
+    });
+    if (!recs.length) throw new Error('empty');
+    S.imp = { recs, order, skipped, bad, cols: c, names: f.names, file: file.name, mode: 'new', over: {} };
+    $('#toast').classList.remove('show');
+    renderImport('u');
+  } catch (err) {
+    $('#toast').classList.remove('show');
+    openSheet('<h2>Chưa đọc được file</h2><p class="note">Không tìm thấy cột ngày và số tiền trong <b>' + esc(file.name) + '</b>. Hãy chắc đây là file CSV xuất từ Money Lover (Tài khoản → Công cụ → Xuất CSV). Nếu vẫn lỗi, gửi file này cho Claude để kiểm tra định dạng.</p>', 'u');
+  }
+}
+function impGroups() {
+  const g = new Map();
+  for (const r of S.imp.recs) {
+    let type = r.type, target = null;
+    const syn = ML_SYN[norm(r.catName)];
+    if (syn && cats().map[syn] && (cats().map[syn].type === 'vay' || !type || cats().map[syn].type === type)) { target = syn; type = cats().map[syn].type; }
+    if (!type) type = matchCat(r.catName, 'thu') ? 'thu' : 'chi';
+    if (!target) target = matchCat(r.catName, type);
+    const k = type + '|' + norm(r.catName);
+    const x = g.get(k) || { k, type, name: r.catName, n: 0, sum: 0, target };
+    x.n++; x.sum += r.amount;
+    g.set(k, x);
+    r.k = k;
+  }
+  return [...g.values()].sort((a, b) => b.n - a.n);
+}
+function impTarget(gr) {
+  const ov = S.imp.over[gr.k];
+  if (ov && ov !== '__new') return ov;
+  if (ov === '__new' || (!gr.target && S.imp.mode === 'new')) return '__new';
+  return gr.target || (gr.type === 'thu' ? 'thukhac' : 'khac');
+}
+function renderImport(anim) {
+  const imp = S.imp, groups = impGroups();
+  const dates = imp.recs.map((r) => toDate(r.p, imp.order)).filter(Boolean).map((d) => d.date).sort();
+  const t = { chi: [0, 0], thu: [0, 0], vay: [0, 0] };
+  groups.forEach((g) => { t[g.type][0] += g.n; t[g.type][1] += g.sum; });
+  const existing = new Set(S.entries.map(dupKey));
+  const dups = imp.recs.filter((r) => { const d = toDate(r.p, imp.order); return d && existing.has(dupKey({ date: d.date, amount: r.amount, note: r.note })); }).length;
+  const sample = imp.recs[0], sd = toDate(sample.p, imp.order);
+  const colName = (k) => imp.cols[k] === undefined ? '—' : '“' + esc((imp.names[imp.cols[k]] || 'cột ' + (imp.cols[k] + 1))) + '”';
+  const unmatched = groups.filter((g) => !g.target).length;
+  const rows = groups.map((g, i) => {
+    const tg = impTarget(g), c = tg === '__new' ? null : catOf(tg);
+    return '<button class="lrow" style="--i:' + i + '" data-act="impcat" data-k="' + esc(g.k) + '"><span class="nm">' + esc(g.name) + ' <span class="lbl">· ' + g.n + '</span></span>' + svg(IC.right, 14) + (c ? catIcon(c, 'sm') + '<span class="lbl" style="max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.name) + '</span>' : '<span class="due ok">Nhóm mới</span>') + '</button>';
+  }).join('');
+  openSheet('<h2>Nhập từ Money Lover</h2>'
+    + '<p class="note" style="margin-bottom:10px">' + esc(imp.file) + ' · ' + imp.recs.length + ' giao dịch' + (dates.length ? ' · từ ' + dayName(pkey(dates[0])) + ' đến ' + dayName(pkey(dates[dates.length - 1])) : '') + '</p>'
+    + '<div class="twin" style="margin-bottom:8px"><div class="mini"><span class="lbl">Khoản chi · ' + t.chi[0] + '</span><b>' + money(t.chi[1]) + '</b></div><div class="mini"><span class="lbl">Khoản thu · ' + t.thu[0] + '</span><b class="inc">+' + money(t.thu[1]) + '</b></div></div>'
+    + (t.vay[0] ? '<p class="note">Vay/Nợ: ' + t.vay[0] + ' giao dịch · ' + money(t.vay[1]) + '</p>' : '')
+    + '<p class="note" style="margin:6px 0 12px">' + [imp.skipped ? 'Bỏ qua ' + imp.skipped + ' giao dịch chuyển tiền/điều chỉnh số dư' : '', imp.bad ? imp.bad + ' dòng không đọc được' : '', dups ? dups + ' giao dịch đã có sẵn sẽ không nhập lại' : ''].filter(Boolean).join(' · ') + '</p>'
+    + '<div class="field"><span>Cách ghi ngày trong file</span>' + segHtml('imporder', [['dmy', 'Ngày/Tháng/Năm'], ['mdy', 'Tháng/Ngày/Năm']], imp.order, 'seg2') + '<span class="lbl">Ví dụ dòng đầu: “' + esc(imp.recs[0].p.slice(0, 3).join('/')) + '” → ' + (sd ? dayName(pkey(sd.date)) + '/' + sd.date.slice(0, 4) : 'không hợp lệ') + '</span></div>'
+    + (unmatched ? '<div class="field"><span>' + unmatched + ' nhóm chưa có trong My Wallet</span>' + segHtml('impmode', [['new', 'Tạo nhóm mới'], ['other', 'Đưa vào nhóm Khác']], imp.mode, 'seg2') + '</div>' : '')
+    + '<div class="field"><span>Ghép nhóm (bấm để đổi)</span><div>' + rows + '</div></div>'
+    + '<p class="note" style="margin-bottom:12px">Đã nhận cột: ngày ' + colName('date') + ', số tiền ' + colName('amount') + ', nhóm ' + colName('cat') + ', ghi chú ' + colName('note') + '.</p>'
+    + '<button class="btn" data-act="impgo">Nhập ' + (imp.recs.length - dups) + ' giao dịch</button>', anim);
+}
+async function doImport(btn) {
+  const imp = S.imp, groups = impGroups(), made = {};
+  btn.disabled = true; btn.textContent = 'Đang nhập…';
+  const st = S.settings;
+  st.custom = st.custom || [];
+  groups.forEach((g, i) => {
+    let tg = impTarget(g);
+    if (tg === '__new') {
+      const exist = st.custom.find((x) => !x.parent && x.type === (g.type === 'vay' ? 'chi' : g.type) && norm(x.name) === norm(g.name));
+      if (exist) tg = exist.id;
+      else { tg = 'c_' + uid() + i; st.custom.push({ id: tg, type: g.type === 'vay' ? 'chi' : g.type, name: g.name.slice(0, 40), icon: guessIcon(g.name), color: COLORS[(i * 3) % COLORS.length] }); }
+    }
+    made[g.k] = tg;
+  });
+  saveSettings();
+  const existing = new Set(S.entries.map(dupKey)), out = [];
+  imp.recs.forEach((r, i) => {
+    const d = toDate(r.p, imp.order);
+    if (!d) return;
+    const cat = made[r.k], c = catOf(cat);
+    const e = { id: uid() + i.toString(36), date: d.date, time: d.time, amount: r.amount, cat, type: c.type, note: String(r.note).slice(0, 80), who: c.type === 'vay' ? String(r.who || r.note || '').slice(0, 40) : '', photo: null, thumb: null, created: Date.now() + i, src: 'ml' };
+    const k = dupKey(e);
+    if (existing.has(k)) return;
+    existing.add(k);
+    out.push(e);
+  });
+  try { await DB.putMany(out); } catch (err) { toast('Không nhập được: lỗi bộ nhớ'); btn.disabled = false; return; }
+  S.entries = await DB.all();
+  S.imp = null;
+  closeSheet(); render(); syncWidget();
+  toast('Đã nhập ' + out.length + ' giao dịch từ Money Lover');
+}
+async function undoImport(btn) {
+  if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Bấm lần nữa để xoá các giao dịch đã nhập'; return; }
+  const ids = S.entries.filter((e) => e.src === 'ml').map((e) => e.id);
+  await new Promise((res) => { const tx = DB.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); ids.forEach((id) => st.delete(id)); tx.oncomplete = res; tx.onerror = res; });
+  S.entries = await DB.all();
+  render(); syncWidget();
+  toast('Đã xoá ' + ids.length + ' giao dịch nhập từ Money Lover');
+}
+
 /* ================= android widget ================= */
 async function shrink(blob, max) {
   const bmp = await createImageBitmap(blob);
@@ -986,6 +1227,7 @@ async function handlePhoto(f) {
 $('#f-cam').addEventListener('change', (e) => onPhoto(e.target));
 $('#f-pick').addEventListener('change', (e) => onPhoto(e.target));
 $('#f-restore').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); });
+$('#f-import').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) startImport(f); });
 
 function segOn(b) { b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }
 
@@ -1011,7 +1253,7 @@ document.addEventListener('click', (ev) => {
     case 'edit': { const e = S.entries.find((x) => x.id === b.dataset.id); if (e) openEntry(e); break; }
     case 'etype': { const t = b.dataset.v; if (catOf(S.draft.cat).type !== t) { S.draft.cat = lastCat(t); renderEntry(); } break; }
     case 'pickcat': renderPicker(b.dataset.mode); break;
-    case 'pickback': if (S.pickMode === 'bill') renderBillEdit('l'); else if (S.pickMode === 'budget') renderBudgetEdit('l'); else renderEntry('l'); break;
+    case 'pickback': if (S.pickMode === 'bill') renderBillEdit('l'); else if (S.pickMode === 'budget') renderBudgetEdit('l'); else if (S.pickMode === 'imp') renderImport('l'); else renderEntry('l'); break;
     case 'pick': pickDone(b.dataset.cat); break;
     case 'qcat': S.draft.cat = b.dataset.cat; renderEntry(); break;
     case 'k000': if (S.draft && S.draft.amount && S.draft.amount < 1e9) setAmount(S.draft.amount * 1000); break;
@@ -1044,6 +1286,12 @@ document.addEventListener('click', (ev) => {
     case 'ga': setAmount(+b.dataset.v, 'f-gamt'); break;
     case 'gsave': saveBudget(); break;
     case 'grp': openGroup(b.dataset.cat, +b.dataset.y, +b.dataset.m); break;
+    case 'mlimport': $('#f-import').click(); break;
+    case 'mlundo': undoImport(b); break;
+    case 'imporder': S.imp.order = b.dataset.v; renderImport(); break;
+    case 'impmode': S.imp.mode = b.dataset.v; renderImport(); break;
+    case 'impcat': S.impK = b.dataset.k; renderPicker('imp'); break;
+    case 'impgo': doImport(b); break;
     case 'bill': { const x = bills().find((y) => y.id === b.dataset.id); if (x) openBill(x); break; }
     case 'billedit': { const x = bills().find((y) => y.id === S.billId); if (x) openBillEdit(x); break; }
     case 'billpay': payBill(); break;

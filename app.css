@@ -204,3 +204,4 @@ h1{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:28px;font-wei
 .brow,.lrow,.catrow.lnk{transition:transform .14s ease}
 .brow:active,.lrow:active,.catrow.lnk:active{transform:scale(.97)}
 .tab{white-space:nowrap;letter-spacing:-.1px}
+.seg2{grid-template-columns:repeat(2,minmax(0,1fr))}
