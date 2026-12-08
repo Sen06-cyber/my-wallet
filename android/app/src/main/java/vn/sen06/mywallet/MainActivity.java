@@ -1,0 +1,312 @@
+package vn.sen06.mywallet;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import androidx.core.content.FileProvider;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+    static final String HOME = "https://sen06-cyber.github.io/my-wallet/";
+    static final String HOST = "sen06-cyber.github.io";
+    static final String ACTION_CAPTURE = "vn.sen06.mywallet.CAPTURE";
+    static final int REQ_INPUT_CAMERA = 11;
+    static final int REQ_PICK = 12;
+    static final int REQ_WIDGET_CAMERA = 13;
+
+    static final String OFFLINE = "<!doctype html><html><head><meta charset='utf-8'>"
+            + "<meta name='viewport' content='width=device-width,initial-scale=1'><style>"
+            + "body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;"
+            + "gap:16px;background:#1b2658;color:#fff;font-family:sans-serif;text-align:center;padding:24px;box-sizing:border-box}"
+            + "button{border:0;border-radius:14px;padding:14px 26px;background:#ff8fb3;color:#2a1030;font-size:16px;font-weight:600}"
+            + "</style></head><body><div style='font-size:20px;font-weight:600'>Chưa kết nối được</div>"
+            + "<div style='opacity:.85;line-height:1.5'>Lần mở đầu tiên My Wallet cần có mạng.<br>Sau đó app dùng được cả khi không có mạng.</div>"
+            + "<button onclick='MyWalletAndroid.retry()'>Thử lại</button></body></html>";
+
+    WebView web;
+    ValueCallback<Uri[]> fileCb;
+    Uri camUri;
+    File camFile;
+    String pendingPhoto;
+    boolean pageReady;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        applyBars(Color.parseColor("#1b2658"), Color.parseColor("#1b2658"));
+        web = new WebView(this);
+        setContentView(web);
+        web.setBackgroundColor(Color.parseColor("#1b2658"));
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setTextZoom(100);
+        s.setUserAgentString(s.getUserAgentString() + " MyWalletAndroid/1");
+
+        web.addJavascriptInterface(new Bridge(), "MyWalletAndroid");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (ActivityNotFoundException e) {
+                    // nothing can open it; ignore
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                pageReady = true;
+                deliverPending();
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame()) {
+                    pageReady = false;
+                    v.loadDataWithBaseURL(null, OFFLINE, "text/html", "utf-8", null);
+                }
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                return chooseFile(cb, p);
+            }
+        });
+
+        web.loadUrl(HOME);
+        handleIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
+    }
+
+    void handleIntent(Intent i) {
+        if (i != null && ACTION_CAPTURE.equals(i.getAction())) {
+            i.setAction(Intent.ACTION_MAIN);
+            try {
+                launchCamera(REQ_WIDGET_CAMERA);
+            } catch (Exception e) {
+                // no camera app; just stay on the home screen
+            }
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    boolean chooseFile(ValueCallback<Uri[]> cb, WebChromeClient.FileChooserParams p) {
+        if (fileCb != null) fileCb.onReceiveValue(null);
+        fileCb = cb;
+        boolean image = false;
+        String[] types = p.getAcceptTypes();
+        if (types != null) {
+            for (String t : types) {
+                if (t != null && t.startsWith("image")) image = true;
+            }
+        }
+        try {
+            if (image && p.isCaptureEnabled()) {
+                launchCamera(REQ_INPUT_CAMERA);
+                return true;
+            }
+            Intent i;
+            if (image && Build.VERSION.SDK_INT >= 33) {
+                i = new Intent(MediaStore.ACTION_PICK_IMAGES);
+            } else {
+                i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(image ? "image/*" : "*/*");
+            }
+            startActivityForResult(i, REQ_PICK);
+        } catch (Exception e) {
+            if (fileCb != null) fileCb.onReceiveValue(null);
+            fileCb = null;
+        }
+        return true;
+    }
+
+    void launchCamera(int req) {
+        File dir = new File(getCacheDir(), "camera");
+        if (!dir.exists()) dir.mkdirs();
+        File[] old = dir.listFiles();
+        if (old != null) {
+            for (File f : old) f.delete();
+        }
+        camFile = new File(dir, "cap_" + System.currentTimeMillis() + ".jpg");
+        camUri = FileProvider.getUriForFile(this, getPackageName() + ".files", camFile);
+        Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        i.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+        i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(i, req);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_INPUT_CAMERA || req == REQ_PICK) {
+            if (fileCb == null) return;
+            Uri[] out = null;
+            if (res == RESULT_OK) {
+                if (req == REQ_INPUT_CAMERA) {
+                    out = new Uri[]{camUri};
+                } else if (data != null) {
+                    if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                        out = new Uri[]{data.getClipData().getItemAt(0).getUri()};
+                    } else if (data.getData() != null) {
+                        out = new Uri[]{data.getData()};
+                    }
+                }
+            }
+            fileCb.onReceiveValue(out);
+            fileCb = null;
+        } else if (req == REQ_WIDGET_CAMERA && res == RESULT_OK && camFile != null) {
+            final File f = camFile;
+            new Thread(() -> {
+                final String d = encodePhoto(f);
+                runOnUiThread(() -> {
+                    if (d != null) {
+                        pendingPhoto = d;
+                        deliverPending();
+                    }
+                });
+            }).start();
+        }
+    }
+
+    String encodePhoto(File f) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            int sample = 1;
+            while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 1600) sample *= 2;
+            BitmapFactory.Options o2 = new BitmapFactory.Options();
+            o2.inSampleSize = sample;
+            Bitmap bm = BitmapFactory.decodeFile(f.getPath(), o2);
+            if (bm == null) return null;
+            int ori = new ExifInterface(f.getPath()).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            int rot = ori == ExifInterface.ORIENTATION_ROTATE_90 ? 90
+                    : ori == ExifInterface.ORIENTATION_ROTATE_180 ? 180
+                    : ori == ExifInterface.ORIENTATION_ROTATE_270 ? 270 : 0;
+            if (rot != 0) {
+                Matrix m = new Matrix();
+                m.postRotate(rot);
+                bm = Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(), m, true);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bm.compress(Bitmap.CompressFormat.JPEG, 88, out);
+            return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    void deliverPending() {
+        if (pendingPhoto == null || !pageReady || web == null) return;
+        String js = "window.receiveNativePhoto && window.receiveNativePhoto('" + pendingPhoto + "')";
+        pendingPhoto = null;
+        web.evaluateJavascript(js, null);
+    }
+
+    void applyBars(int top, int bottom) {
+        Window w = getWindow();
+        w.setStatusBarColor(top);
+        w.setNavigationBarColor(bottom);
+        boolean lightTop = Color.luminance(top) > 0.5f;
+        boolean lightBottom = Color.luminance(bottom) > 0.5f;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                int val = (lightTop ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0)
+                        | (lightBottom ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0);
+                c.setSystemBarsAppearance(val, mask);
+            }
+        }
+    }
+
+    class Bridge {
+        @JavascriptInterface
+        public void updateWidget(String json) {
+            WalletWidget.save(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public boolean saveText(String name, String text) {
+            try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (u == null) return false;
+                try (OutputStream os = getContentResolver().openOutputStream(u)) {
+                    if (os == null) return false;
+                    os.write(text.getBytes(StandardCharsets.UTF_8));
+                }
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void setBars(String top, String bottom) {
+            runOnUiThread(() -> {
+                try {
+                    applyBars(Color.parseColor(top), Color.parseColor(bottom));
+                } catch (Exception e) {
+                    // bad colour string; keep current bars
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void retry() {
+            runOnUiThread(() -> web.loadUrl(HOME));
+        }
+    }
+}

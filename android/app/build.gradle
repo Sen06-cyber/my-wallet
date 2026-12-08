@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseKey = rootProject.file('release.p12')
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'vn.sen06.mywallet'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'vn.sen06.mywallet'
+        minSdk 29
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    signingConfigs {
+        release {
+            if (releaseKey.exists()) {
+                storeFile releaseKey
+                storeType 'pkcs12'
+                storePassword 'mywallet'
+                keyAlias 'mywallet'
+                keyPassword 'mywallet'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig releaseKey.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}

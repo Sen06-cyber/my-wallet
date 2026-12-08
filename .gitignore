@@ -1,0 +1,9 @@
+# Android build output and local files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# Signing key: kept in the SIGNING_KEY_B64 secret, never in the repo
+*.p12
+*.jks
+*.keystore

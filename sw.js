@@ -1,4 +1,4 @@
-const V = 'mywallet-v1';
+const V = 'mywallet-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png'];
 
 self.addEventListener('install', (e) => {

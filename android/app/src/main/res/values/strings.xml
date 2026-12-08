@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My Wallet</string>
+    <string name="widget_name">My Wallet</string>
+    <string name="widget_desc">Ảnh mới nhất và số tiền đã chi hôm nay</string>
+    <string name="widget_hint">Mở app để cập nhật</string>
+    <string name="today">Hôm nay</string>
+    <string name="capture">Chụp khoản chi</string>
+</resources>
