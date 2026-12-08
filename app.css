@@ -215,3 +215,17 @@ h1{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:28px;font-wei
 .switch.on i{transform:translateX(18px)}
 .xtag{display:inline-block;font-size:10px;font-weight:600;padding:1px 6px;margin-right:5px;border-radius:999px;background:var(--track);color:var(--sub);vertical-align:1px}
 .it-a.muted{color:var(--sub);font-weight:600}
+/* ---------- v2.4: wallets, savings ---------- */
+.ci.xs{width:22px;height:22px}
+.wscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px;-webkit-overflow-scrolling:touch}
+.wscroll::-webkit-scrollbar{display:none}
+.chips.wscroll{flex-wrap:nowrap;margin:0 -18px;padding:2px 18px}
+.chips.wscroll.wfil{margin:0 -16px;padding:2px 16px}
+.chips.wscroll .chip{flex:none;white-space:nowrap;padding-left:8px}
+.chip .cb{font-size:11px;opacity:.7;font-weight:600}
+.wcard{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--inputBg);border-radius:16px;padding:6px 12px 6px 6px;min-height:48px;text-align:left;transition:transform .14s ease}
+.wcard:active{transform:scale(.96)}
+.wcard .col{gap:0}
+.wcard b{font-size:14px;white-space:nowrap}
+.wcard .lbl{white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.wcard.add{color:var(--acc);font-weight:600;font-size:13px;padding:6px 14px;border-style:dashed;gap:4px}

@@ -18,7 +18,7 @@ Trên Android, mở link bằng Chrome rồi bấm menu ⋮ > **Cài đặt ứn
 | File | Vai trò |
 | --- | --- |
 | `index.html` | Khung trang |
-| `app.js` | Logic: khoản chi/thu, vay nợ, nhóm, hóa đơn định kỳ, sao lưu |
+| `app.js` | Logic: khoản chi/thu, nhiều ví, sổ tiết kiệm, vay nợ, nhóm, ngân sách, hóa đơn định kỳ, sao lưu |
 | `app.css` | Giao diện và hiệu ứng chuyển cảnh |
 | `scene.js` | Khung cảnh hoa anh đào đổi theo giờ |
 | `sw.js` | Service worker, giúp ứng dụng chạy khi không có mạng |
