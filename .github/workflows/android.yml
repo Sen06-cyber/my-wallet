@@ -64,6 +64,10 @@ jobs:
   test:
     needs: build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35, 36]
     steps:
       - uses: actions/checkout@v4
 
@@ -80,7 +84,7 @@ jobs:
       - name: Open the app on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
@@ -94,5 +98,5 @@ jobs:
           cp -r /tmp/ci-out/. . 2>/dev/null || echo "no output" > missing.txt
           git init -q -b ci-logs
           git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Emulator test, run ${{ github.run_number }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Emulator test API ${{ matrix.api }}, run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ci-logs-${{ matrix.api }}
