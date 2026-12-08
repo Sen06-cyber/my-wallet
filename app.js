@@ -39,7 +39,8 @@ const IC = {
   folder: '<path d="M3 6h7l2 2h9v11H3z"/>',
   handshake: '<path d="M7 17L17 7M9 7h8v8"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  budget: '<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/>'
 };
 const CI = {
   bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c1-2 3-2 4 0M13 7c1-2 3-2 4 0"/>',
@@ -186,14 +187,14 @@ const DB = {
 };
 const SKEY = 'sakura-settings';
 function loadSettings() {
-  const d = { budget: 6000000, phase: 'auto', custom: [], over: {}, hidden: [], bills: [], recent: {} };
+  const d = { phase: 'auto', custom: [], over: {}, hidden: [], bills: [], budgets: [], recent: {} };
   try { return Object.assign(d, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return d; }
 }
 function saveSettings() { S.catCache = null; try { localStorage.setItem(SKEY, JSON.stringify(S.settings)); } catch (e) {} }
 
 const AND = window.MyWalletAndroid || null;
 let readyResolve;
-const S = { ready: new Promise((r) => { readyResolve = r; }), entries: [], tab: 'home', back: 'home', off: 0, loff: 0, soff: 0, lfilter: 'all', ctype: 'chi', showHidden: false, settings: loadSettings(), urls: new Map(), sheetOpen: false, draft: null, k: null };
+const S = { ready: new Promise((r) => { readyResolve = r; }), entries: [], tab: 'home', stack: [], off: 0, loff: 0, soff: 0, boff: 0, lfilter: 'all', ctype: 'chi', showHidden: false, settings: loadSettings(), urls: new Map(), sheetOpen: false, draft: null, k: null };
 
 function thumbUrl(e) {
   if (!e.thumb) return '';
@@ -306,10 +307,10 @@ function signed(e) {
   const f = flowOf(e);
   return '<span class="it-a' + (f > 0 ? ' inc' : '') + '">' + (f > 0 ? '+' : '') + money(e.amount) + '</span>';
 }
-function itemRow(e, i) {
+function itemRow(e, i, withDate) {
   const c = catOf(e.cat);
   const th = e.thumb ? '<span class="th" style="background-image:url(' + thumbUrl(e) + ')"></span>' : '<span class="th" style="background:' + c.color + ';border-radius:50%">' + svg(CI[c.icon] || CI.dots, 22) + '</span>';
-  const sub = c.name + (e.who ? ' · ' + esc(e.who) : '') + ' · ' + e.time;
+  const sub = c.name + (e.who ? ' · ' + esc(e.who) : '') + ' · ' + (withDate ? +e.date.slice(8) + '/' + +e.date.slice(5, 7) : e.time);
   return '<button class="item" style="--i:' + (i || 0) + '" data-act="edit" data-id="' + e.id + '">' + th + '<span class="it-main"><span class="it-t">' + esc(e.note || c.name) + '</span><span class="it-s">' + sub + '</span></span>' + signed(e) + '</button>';
 }
 const backHead = (title) => '<button class="back" data-act="subback">' + svg(IC.left, 26, 2.2) + esc(title) + '</button>';
@@ -320,8 +321,8 @@ function viewHome() {
   const now = new Date(), k = S.k, days = byDay();
   const view = new Date(now.getFullYear(), now.getMonth() + S.off, 1), Y = view.getFullYear(), M = view.getMonth();
   const cur = totals(monthEntries(now.getFullYear(), now.getMonth()));
-  const td = days.get(dkey(now)), budget = S.settings.budget || 0;
-  const pct = budget ? Math.round(cur.chi / budget * 100) : 0;
+  const td = days.get(dkey(now)), bsum = budgetSummary(monthEntries(now.getFullYear(), now.getMonth()));
+  const pct = bsum && bsum.total ? Math.round(bsum.spent / bsum.total * 100) : 0;
   const n = dim(Y, M), lead = (new Date(Y, M, 1).getDay() + 6) % 7;
   let cells = '', photos = 0;
   for (let i = 0; i < lead; i++) cells += '<div class="cell blank"></div>';
@@ -346,10 +347,11 @@ function viewHome() {
   const badge = '<span class="badge">' + svg(IC.cam, 13, 2) + photos + ' ảnh</span>';
   const up = sortedBills().slice(0, 3);
   const L = loans();
-  return '<header class="head"><div class="date">' + DAYS[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1) + '</div><h1>' + greet + '</h1><div class="pill">' + svg(k === 'toi' ? IC.moon : IC.sun, 16, 1.8) + '<span>' + sky + ' · <span id="clk">' + hhmm(now) + '</span></span></div></header>'
+  return '<header class="head"><div class="headrow"><div class="date">' + DAYS[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1) + '</div><button class="gearbtn" data-act="sub" data-page="set" aria-label="Cài đặt">' + svg(IC.set, 20, 1.9) + '</button></div><h1>' + greet + '</h1><div class="pill">' + svg(k === 'toi' ? IC.moon : IC.sun, 16, 1.8) + '<span>' + sky + ' · <span id="clk">' + hhmm(now) + '</span></span></div></header>'
     + '<div class="spacer"></div>'
     + '<section class="glass card sum"><div class="row" style="align-items:flex-end"><div class="col"><span class="lbl">Đã chi tháng ' + (now.getMonth() + 1) + '</span><span class="big">' + money(cur.chi) + '</span></div><div class="col" style="align-items:flex-end"><span class="lbl">Đã thu</span><span class="inc" style="font-size:16px;font-weight:700">+' + money(cur.thu) + '</span></div></div>'
-    + '<div class="row"><div class="bar"><i style="width:' + Math.min(pct, 100) + '%"></i></div><span class="lbl">' + (budget ? pct + '% / ' + short(budget) : 'Chưa đặt ngân sách') + ' · Hôm nay <b class="acc">' + short(td ? td.chi : 0) + '</b></span></div></section>'
+    + (bsum ? '<button class="row lnk" data-act="tab" data-tab="budget" style="padding:0"><div class="bar"><i style="width:' + Math.min(pct, 100) + '%;background:' + ratioColor(pct / 100) + '"></i></div><span class="lbl">' + pct + '% ngân sách · Hôm nay <b class="acc">' + short(td ? td.chi : 0) + '</b></span></button>'
+      : '<div class="row"><span class="lbl">Hôm nay đã chi <b class="acc">' + money(td ? td.chi : 0) + '</b></span><button class="chip" data-act="tab" data-tab="budget" style="min-height:34px;padding:4px 12px">Đặt ngân sách</button></div>') + '</section>'
     + '<section class="glass cal">' + monthNav('home', view, badge)
     + '<div class="wk"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>'
     + '<div class="grid">' + cells + '</div>'
@@ -377,9 +379,10 @@ function viewList() {
   return '<h1 class="title">Ghi chép</h1>'
     + '<section class="glass card" style="padding-top:4px">' + monthNav('list', view)
     + '<div class="twin"><div class="mini"><span class="lbl">Tổng thu</span><b class="inc">+' + money(t.thu) + '</b></div><div class="mini"><span class="lbl">Tổng chi</span><b>' + money(t.chi) + '</b></div></div>'
-    + segHtml('lfilter', [['all', 'Tất cả'], ['chi', 'Chi'], ['thu', 'Thu'], ['vay', 'Vay/Nợ']], S.lfilter, 'seg4')
-    + '<button class="btn ghost" data-act="cam">' + svg(IC.pen, 18) + 'Ghi khoản mới</button>'
-    + '<div>' + (body || '<div class="empty">Chưa có khoản nào trong mục này.</div>') + '</div></section>';
+    + segHtml('lfilter', [['all', 'Tất cả'], ['chi', 'Chi'], ['thu', 'Thu'], ['vay', 'Vay/Nợ']], S.lfilter, 'seg4') + '</section>'
+    + (S.lfilter === 'vay' ? '' : donutHtml(all, S.lfilter === 'thu' ? 'thu' : 'chi', view.getFullYear(), view.getMonth()))
+    + '<section class="glass card"><button class="btn ghost" data-act="cam">' + svg(IC.pen, 18) + 'Ghi khoản mới</button>'
+    + '<div id="llist">' + (body || '<div class="empty">Chưa có khoản nào trong mục này.</div>') + '</div></section>';
 }
 
 function viewStats() {
@@ -397,7 +400,7 @@ function viewStats() {
     const tot = [...m.values()].reduce((a, b) => a + b, 0);
     return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([id, v], i) => {
       const c = catOf(id), p = Math.round(v / tot * 100);
-      return '<div class="catrow grp" style="--i:' + i + ';border:0;padding:6px 0">' + catIcon(c) + '<div style="flex:1;min-width:0" class="stack"><div class="row" style="gap:6px"><span style="font-size:14px;font-weight:600">' + esc(c.name) + '</span><span style="font-size:14px;font-weight:700"' + (type === 'thu' ? ' class="inc"' : '') + '>' + money(v) + '</span></div><div class="row"><div class="bar"><i style="width:' + p + '%;background:' + c.color + '"></i></div><span class="lbl" style="width:34px;text-align:right">' + p + '%</span></div></div></div>';
+      return '<button class="catrow grp lnk" data-act="grp" data-cat="' + id + '" data-y="' + Y + '" data-m="' + M + '" style="--i:' + i + ';border:0;padding:6px 0">' + catIcon(c) + '<div style="flex:1;min-width:0" class="stack"><div class="row" style="gap:6px"><span style="font-size:14px;font-weight:600">' + esc(c.name) + '</span><span style="font-size:14px;font-weight:700"' + (type === 'thu' ? ' class="inc"' : '') + '>' + money(v) + '</span></div><div class="row"><div class="bar"><i style="width:' + p + '%;background:' + c.color + '"></i></div><span class="lbl" style="width:34px;text-align:right">' + p + '%</span></div></div>' + svg(IC.right, 16) + '</button>';
     }).join('');
   };
   const bars = daySums.map((v) => '<i style="height:' + (max ? Math.max(2, v / max * 100) : 2) + '%;background:' + (v ? 'var(--' + level(v) + 'Strong)' : 'var(--track)') + '"></i>').join('');
@@ -409,7 +412,7 @@ function viewStats() {
     + (diff === null ? '' : '<span class="lbl" style="padding:0 4px">' + (diff > 0 ? 'Chi nhiều hơn tháng trước ' + diff + '%' : diff < 0 ? 'Chi ít hơn tháng trước ' + (-diff) + '%' : 'Chi bằng tháng trước') + '</span>')
     + '<div class="kpis"><div class="kpi"><span class="lbl">TB chi/ngày</span><b>' + short(t.chi / Math.max(1, elapsed)) + '</b></div><div class="kpi"><span class="lbl">Số khoản</span><b>' + list.length + '</b></div><div class="kpi"><span class="lbl">Cao nhất</span><b>' + (top ? top + '/' + (M + 1) : '—') + '</b></div></div></section>'
     + '<section class="glass card"><h2 class="sec">Chi theo ngày</h2><div class="chart">' + bars + '</div><div class="axis"><span>1</span><span>' + Math.ceil(n / 2) + '</span><span>' + n + '</span></div></section>'
-    + '<section class="glass card"><h2 class="sec">Chi theo nhóm</h2>' + (group('chi') || '<div class="empty">Chưa có khoản chi tháng này.</div>') + '</section>'
+    + '<section class="glass card"><div class="row"><h2 class="sec">Chi theo nhóm</h2><span class="lbl">Bấm để xem chi tiết</span></div>' + (group('chi') || '<div class="empty">Chưa có khoản chi tháng này.</div>') + '</section>'
     + '<section class="glass card"><h2 class="sec">Thu theo nhóm</h2>' + (group('thu') || '<div class="empty">Chưa có khoản thu tháng này.</div>') + '</section>';
 }
 
@@ -422,16 +425,15 @@ function viewSettings() {
     : S.installEvt ? '<button class="btn" data-act="install">Cài ứng dụng lên màn hình chính</button>'
     : '<p class="note">Để cài: mở menu ⋮ của Chrome rồi chọn “Cài đặt ứng dụng”.</p>';
   const link = (page, icon, title, sub) => '<button class="link" data-act="sub" data-page="' + page + '">' + svg(icon, 20) + '<span class="t">' + title + (sub ? '<span class="lbl" style="display:block;font-weight:400">' + sub + '</span>' : '') + '</span>' + svg(IC.right, 18) + '</button>';
-  return '<h1 class="title">Cài đặt</h1>'
-    + '<section class="glass card" style="gap:0">' + link('cats', IC.folder, 'Nhóm', 'Thêm, sửa, ẩn nhóm chi tiêu và thu nhập') + link('bills', IC.bell, 'Hóa đơn định kỳ', bills().length + ' hóa đơn') + link('loans', IC.handshake, 'Vay / Nợ', 'Theo dõi ai đang nợ ai') + '</section>'
-    + '<section class="glass card"><label class="field" style="margin:0"><span>Ngân sách chi mỗi tháng</span><div class="moneywrap"><input class="inp" id="s-budget" inputmode="numeric" autocomplete="off" value="' + (S.settings.budget ? num(S.settings.budget) : '') + '" placeholder="Ví dụ 6.000.000"><span class="cur" style="font-size:16px">đ</span></div></label>'
-    + '<div class="field" style="margin:0"><span>Phong cảnh</span>' + segHtml('phase', PHASES, S.settings.phase) + '</div></section>'
+  return backHead('Cài đặt')
+    + '<section class="glass card" style="gap:0"><button class="link" data-act="tab" data-tab="budget">' + svg(IC.budget, 20) + '<span class="t">Ngân sách<span class="lbl" style="display:block;font-weight:400">' + budgetList().length + ' ngân sách theo nhóm</span></span>' + svg(IC.right, 18) + '</button>' + link('cats', IC.folder, 'Nhóm', 'Thêm, sửa, ẩn nhóm chi tiêu và thu nhập') + link('bills', IC.bell, 'Hóa đơn định kỳ', bills().length + ' hóa đơn') + link('loans', IC.handshake, 'Vay / Nợ', 'Theo dõi ai đang nợ ai') + '</section>'
+    + '<section class="glass card"><div class="field" style="margin:0"><span>Phong cảnh</span>' + segHtml('phase', PHASES, S.settings.phase) + '</div></section>'
     + '<section class="glass card"><h2 class="sec">Ứng dụng</h2>' + install + '</section>'
     + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. Mọi thứ chỉ lưu trên máy này, không gửi đi đâu.</p>'
     + '<button class="btn ghost" data-act="backup">Sao lưu ra file</button><button class="btn ghost" data-act="restore">Khôi phục từ file</button>'
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.0</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.1</p>';
 }
 
 function viewCats() {
@@ -466,10 +468,11 @@ function viewLoans() {
     + '<section class="glass card"><h2 class="sec">Theo người</h2>' + (rows || '<p class="note">Chưa có khoản vay nào. Khi cho ai vay hoặc mượn tiền ai, ghi vào đây kèm tên người đó để app tự tính còn nợ bao nhiêu.</p>') + '</section>';
 }
 
-const VIEWS = { home: viewHome, list: viewList, stats: viewStats, set: viewSettings, cats: viewCats, bills: viewBills, loans: viewLoans };
-const TAB_IDX = { home: 0, list: 1, stats: 3, set: 4 };
-const SUBS = ['cats', 'bills', 'loans'];
-const tabOf = (t) => SUBS.includes(t) ? S.back : t;
+const VIEWS = { home: viewHome, list: viewList, budget: viewBudget, stats: viewStats, set: viewSettings, cats: viewCats, bills: viewBills, loans: viewLoans };
+const TAB_IDX = { home: 0, list: 1, budget: 3, stats: 4 };
+const MAIN = ['home', 'list', 'budget', 'stats'];
+const SUBS = ['set', 'cats', 'bills', 'loans'];
+const tabOf = (t) => MAIN.includes(t) ? t : (S.stack.filter((x) => MAIN.includes(x)).pop() || 'home');
 
 function animate(el, a) {
   if (!el) return;
@@ -494,18 +497,21 @@ function updateTabs(pop) {
 function goTab(tab) {
   if (tab === S.tab) { $('#view').scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const from = TAB_IDX[tabOf(S.tab)] || 0, to = TAB_IDX[tab];
-  if (tab === 'home') {
-    if (history.state && history.state.page) { S.skipPop = true; history.back(); }
-    S.off = 0;
-  } else if (history.state && history.state.page) history.replaceState({ page: tab }, '');
-  else history.pushState({ page: tab }, '');
+  const finish = () => {
+    const onTab = history.state && history.state.page;
+    if (tab === 'home') { if (onTab) { S.skipPop = true; history.back(); } }
+    else if (onTab) history.replaceState({ page: tab }, '');
+    else history.pushState({ page: tab }, '');
+  };
+  if (S.stack.length) { const n = S.stack.length; S.stack = []; S.afterPop = finish; S.skipPop = true; history.go(-n); } else finish();
   S.tab = tab;
+  if (tab === 'home') S.off = 0;
   render(to >= from ? 'r' : 'l');
   updateTabs(true);
   $('#view').scrollTop = 0;
 }
 function openSub(page) {
-  S.back = tabOf(S.tab);
+  S.stack.push(S.tab);
   history.pushState({ page, sub: 1 }, '');
   S.tab = page;
   render('r');
@@ -534,15 +540,15 @@ function closeSheet(fromPop) {
   root.querySelector('.sheet').classList.remove('show');
   setTimeout(() => { if (!S.sheetOpen) root.innerHTML = ''; }, 280);
   if (S.draftUrl) { URL.revokeObjectURL(S.draftUrl); S.draftUrl = null; }
-  S.draft = null; S.bdraft = null; S.cdraft = null; S.afterSave = null;
+  S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.afterSave = null;
   if (!fromPop && history.state && history.state.sheet) { S.skipPop = true; history.back(); }
 }
 window.addEventListener('popstate', () => {
-  if (S.skipPop) { S.skipPop = false; return; }
+  if (S.skipPop) { S.skipPop = false; const f = S.afterPop; S.afterPop = null; if (f) f(); return; }
   const lb = $('.lightbox');
   if (lb) lb.remove();
   if (S.sheetOpen) { closeSheet(true); return; }
-  if (SUBS.includes(S.tab)) { S.tab = S.back || 'home'; render('l'); return; }
+  if (S.stack.length) { S.tab = S.stack.pop(); render('l'); updateTabs(); return; }
   if (S.tab !== 'home') { S.tab = 'home'; S.off = 0; render('l'); updateTabs(true); }
 });
 
@@ -590,7 +596,7 @@ function renderEntry(anim) {
     + (isNew ? '' : '<button class="btn danger" data-act="del" style="margin-top:6px">Xoá khoản này</button>'), anim);
 }
 function setAmount(v, id) {
-  const tgt = id === 'f-bamt' ? S.bdraft : S.draft;
+  const tgt = id === 'f-bamt' ? S.bdraft : id === 'f-gamt' ? S.gdraft : S.draft;
   if (!tgt) return;
   tgt.amount = Math.max(0, Math.min(999999999999, Math.round(v)));
   const a = $('#' + (id || 'f-amt')); if (a) a.value = tgt.amount ? num(tgt.amount) : '';
@@ -610,6 +616,7 @@ async function saveDraft() {
   closeSheet();
   toast('Đã lưu ' + (flowOf(e) > 0 ? '+' : '') + money(e.amount));
   if (after) after(e);
+  budgetWarn(e);
   render();
   askPersist();
   syncWidget();
@@ -631,25 +638,27 @@ function askPersist() {
 /* ---------- category picker (for entries and bills) ---------- */
 function renderPicker(mode) {
   S.pickMode = mode;
-  const sel = mode === 'bill' ? S.bdraft.cat : S.draft.cat;
-  const type = mode === 'bill' ? 'chi' : catOf(sel).type;
+  const sel = mode === 'bill' ? S.bdraft.cat : mode === 'budget' ? S.gdraft.cat : S.draft.cat;
+  const type = mode === 'entry' || !mode ? catOf(sel).type : 'chi';
+  const all = mode === 'budget' ? '<div class="grp"><button class="crow root" data-act="pick" data-cat="*" data-name="tat ca khoan chi">' + catIcon(ALL_CAT) + '<span class="nm">Tất cả khoản chi</span>' + (sel === '*' ? '<span class="check">' + svg(IC.check, 20, 2.4) + '</span>' : '<span class="chev">' + svg(IC.right, 18) + '</span>') + '</button></div>' : '';
   openSheet('<div class="row" style="margin-bottom:8px;justify-content:flex-start"><button class="icb" data-act="pickback" aria-label="Quay lại">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Chọn nhóm</h2></div>'
     + '<input class="inp" id="f-search" placeholder="Tìm nhóm…" autocomplete="off" style="margin-bottom:6px">'
-    + '<div id="catlist">' + treeHtml(type, 'pick', sel) + '</div>'
+    + '<div id="catlist">' + all + treeHtml(type, 'pick', sel) + '</div>'
     + (type !== 'vay' ? '<button class="btn ghost" data-act="catnew" data-from="pick" style="margin-top:10px">' + svg(IC.plus, 18, 2) + 'Thêm nhóm mới</button>' : ''), 'r');
 }
 function pickDone(id) {
   if (S.pickMode === 'bill') { S.bdraft.cat = id; renderBillEdit('l'); }
+  else if (S.pickMode === 'budget') { S.gdraft.cat = id; renderBudgetEdit('l'); }
   else { S.draft.cat = id; renderEntry('l'); }
 }
 
 /* ---------- category editor ---------- */
 function openCatEdit(id, from) {
-  const c = id ? catOf(id) : null, t = from === 'pick' ? (S.pickMode === 'bill' ? 'chi' : catOf(S.draft.cat).type) : S.ctype;
+  const c = id ? catOf(id) : null, t = from === 'pick' ? (S.pickMode === 'bill' || S.pickMode === 'budget' ? 'chi' : catOf(S.draft.cat).type) : S.ctype;
   const hasKids = c && cats().list.some((k) => k.parent === c.id);
   S.cdraft = c ? { id: c.id, name: c.name, icon: c.icon, color: c.color, parent: c.parent || '', hidden: c.hidden, custom: c.custom, type: c.type, hasKids, from }
     : { id: null, name: '', icon: 'dots', color: '#3fa58f', parent: '', hidden: false, custom: true, type: t, hasKids: false, from };
-  if (from === 'pick') S.cdraft.saved = { draft: S.draft, bdraft: S.bdraft, mode: S.pickMode };
+  if (from === 'pick') S.cdraft.saved = { draft: S.draft, bdraft: S.bdraft, gdraft: S.gdraft, mode: S.pickMode };
   renderCatEdit('u');
 }
 function renderCatEdit(anim) {
@@ -679,7 +688,7 @@ function saveCat() {
   if (d.hidden) st.hidden.push(id);
   saveSettings();
   const from = d.from, saved = d.saved;
-  if (from === 'pick') { S.draft = saved.draft; S.bdraft = saved.bdraft; S.cdraft = null; S.pickMode = saved.mode; pickDone(id); }
+  if (from === 'pick') { S.draft = saved.draft; S.bdraft = saved.bdraft; S.gdraft = saved.gdraft; S.cdraft = null; S.pickMode = saved.mode; pickDone(id); }
   else { closeSheet(); render(); }
   toast('Đã lưu nhóm ' + d.name);
 }
@@ -739,6 +748,139 @@ function payBill() {
   }, 300);
 }
 
+/* ================= budgets ================= */
+const ALL_CAT = { id: '*', name: 'Tất cả khoản chi', icon: 'wallet', color: '#e2557f', type: 'chi' };
+ALL_CAT.root = ALL_CAT;
+const bcat = (id) => id === '*' ? ALL_CAT : catOf(id);
+const budgetList = () => S.settings.budgets || (S.settings.budgets = []);
+function inBudget(b, e) {
+  if (typeOf(e) !== 'chi') return false;
+  if (b.cat === '*') return true;
+  const c = catOf(e.cat);
+  return c.id === b.cat || c.root.id === b.cat;
+}
+const spentIn = (b, list) => list.reduce((a, e) => a + (inBudget(b, e) ? e.amount : 0), 0);
+function budgetSummary(list) {
+  const bs = budgetList();
+  if (!bs.length) return null;
+  const all = bs.find((b) => b.cat === '*');
+  if (all) return { total: all.amount, spent: spentIn(all, list) };
+  const top = bs.filter((b) => { const c = catOf(b.cat); return !c.parent || !bs.some((x) => x.cat === c.root.id); });
+  return { total: top.reduce((a, b) => a + b.amount, 0), spent: top.reduce((a, b) => a + spentIn(b, list), 0) };
+}
+const ratioColor = (r) => r > 1 ? 'var(--highStrong)' : r >= 0.8 ? 'var(--midStrong)' : 'var(--inc)';
+function budgetRow(b, list, dayFrac, i) {
+  const c = bcat(b.cat), sp = spentIn(b, list), left = b.amount - sp, r = b.amount ? sp / b.amount : 0;
+  return '<button class="brow" style="--i:' + i + '" data-act="budget" data-id="' + b.id + '">' + catIcon(c)
+    + '<span class="bmain"><span class="row"><b>' + esc(c.name) + '</b><b>' + money(b.amount) + '</b></span>'
+    + '<span class="row lbl"><span>Đã chi ' + money(sp) + '</span><span class="' + (left < 0 ? 'over' : '') + '">' + (left < 0 ? 'Vượt ' + money(-left) : 'Còn lại ' + money(left)) + '</span></span>'
+    + '<span class="bbar"><i style="width:' + Math.min(100, r * 100).toFixed(1) + '%;background:' + ratioColor(r) + '"></i>' + (dayFrac !== null ? '<em style="left:' + (dayFrac * 100).toFixed(1) + '%"></em>' : '') + '</span></span></button>';
+}
+function gaugeHtml(sum, daysLeft) {
+  const r = sum.total ? sum.spent / sum.total : 0, p = Math.min(100, r * 100), left = sum.total - sum.spent;
+  const ang = Math.PI - (p / 100) * Math.PI, kx = 120 + 100 * Math.cos(ang), ky = 120 - 100 * Math.sin(ang), col = ratioColor(r);
+  return '<div class="gauge"><svg viewBox="0 0 240 132" aria-hidden="true"><path d="M20 120A100 100 0 0 1 220 120" class="gtrack"/>'
+    + '<path d="M20 120A100 100 0 0 1 220 120" pathLength="100" class="garc" style="stroke:' + col + ';stroke-dasharray:' + Math.max(0.01, p).toFixed(2) + ' 100"/>'
+    + '<circle cx="' + kx.toFixed(1) + '" cy="' + ky.toFixed(1) + '" r="9" class="gknob" style="stroke:' + col + '"/></svg>'
+    + '<div class="gtext"><span class="lbl">' + (left >= 0 ? 'Số tiền bạn có thể chi' : 'Đã vượt ngân sách') + '</span><b style="color:' + (left >= 0 ? 'var(--inc)' : 'var(--highStrong)') + '">' + money(Math.abs(left)) + '</b></div></div>'
+    + '<div class="gstats"><div><b>' + short(sum.total) + '</b><span class="lbl">Tổng ngân sách</span></div><div><b>' + short(sum.spent) + '</b><span class="lbl">Tổng đã chi</span></div><div><b>' + (daysLeft === null ? 'Đã qua' : daysLeft + ' ngày') + '</b><span class="lbl">Đến cuối tháng</span></div></div>';
+}
+function viewBudget() {
+  const now = new Date(), view = new Date(now.getFullYear(), now.getMonth() + S.boff, 1), Y = view.getFullYear(), M = view.getMonth();
+  const list = monthEntries(Y, M), bs = budgetList().slice(), sum = budgetSummary(list), isCur = S.boff === 0, n = dim(Y, M);
+  const daysLeft = isCur ? n - now.getDate() : null, dayFrac = isCur ? now.getDate() / n : null;
+  bs.sort((a, b) => a.cat === '*' ? -1 : b.cat === '*' ? 1 : spentIn(b, list) / b.amount - spentIn(a, list) / a.amount);
+  const perDay = sum && isCur && sum.total > sum.spent ? (sum.total - sum.spent) / (daysLeft + 1) : 0;
+  return '<h1 class="title">Ngân sách</h1>'
+    + '<section class="glass card" style="padding-top:4px">' + monthNav('budget', view)
+    + (sum ? gaugeHtml(sum, daysLeft) + (perDay ? '<p class="note" style="text-align:center">Để không vượt, từ nay mỗi ngày nên chi tối đa <b>' + money(Math.floor(perDay / 1000) * 1000) + '</b></p>' : '')
+      : '<p class="note">Chưa có ngân sách nào. Đặt mức chi tối đa mỗi tháng cho từng nhóm (ví dụ Ăn uống 1.200.000đ), app sẽ cho biết còn được chi bao nhiêu và báo khi sắp vượt.</p>')
+    + '<button class="btn" data-act="budgetnew">' + svg(IC.plus, 18, 2) + 'Tạo ngân sách</button></section>'
+    + (bs.length ? '<section class="glass card"><h2 class="sec">Theo nhóm</h2><div>' + bs.map((b, i) => budgetRow(b, list, dayFrac, i)).join('') + '</div>'
+      + (dayFrac !== null ? '<p class="note"><span class="todaykey"></span>Vạch dọc là hôm nay. Thanh màu vượt qua vạch nghĩa là bạn đang chi nhanh hơn kế hoạch.</p>' : '') + '</section>' : '');
+}
+function openBudget(b) {
+  S.budgetId = b.id;
+  const now = new Date(), view = new Date(now.getFullYear(), now.getMonth() + S.boff, 1), Y = view.getFullYear(), M = view.getMonth();
+  const list = monthEntries(Y, M), c = bcat(b.cat), sp = spentIn(b, list), left = b.amount - sp;
+  const items = list.filter((e) => inBudget(b, e)).sort(byTime);
+  const daysLeft = S.boff === 0 ? dim(Y, M) - now.getDate() + 1 : 0;
+  openSheet('<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:12px">' + catIcon(c, 'lg') + '<div class="col"><h2 style="margin:0">' + esc(c.name) + '</h2><span class="lbl">Tháng ' + (M + 1) + '/' + Y + ' · áp dụng mọi tháng</span></div></div>'
+    + '<div class="twin" style="margin-bottom:8px"><div class="mini"><span class="lbl">Ngân sách</span><b>' + money(b.amount) + '</b></div><div class="mini"><span class="lbl">Đã chi</span><b>' + money(sp) + '</b></div></div>'
+    + '<div class="twin" style="margin-bottom:14px"><div class="mini"><span class="lbl">' + (left < 0 ? 'Đã vượt' : 'Còn lại') + '</span><b style="color:' + (left < 0 ? 'var(--danger)' : 'var(--inc)') + '">' + money(Math.abs(left)) + '</b></div><div class="mini"><span class="lbl">Mỗi ngày nên chi</span><b>' + (left > 0 && daysLeft ? money(Math.floor(left / daysLeft / 1000) * 1000) : '—') + '</b></div></div>'
+    + '<h3 class="sec" style="margin:4px 0">Đã chi vào đâu</h3>' + (items.length ? items.map((e, i) => itemRow(e, i, true)).join('') : '<div class="empty">Tháng này chưa chi gì trong nhóm này.</div>')
+    + '<div class="stack" style="margin-top:14px"><button class="btn ghost" data-act="budgetedit">' + svg(IC.pen, 18) + 'Sửa ngân sách</button><button class="btn danger" data-act="budgetdel">Xoá ngân sách</button></div>', 'u');
+}
+function openBudgetEdit(b) {
+  const used = new Set(budgetList().map((x) => x.cat));
+  const free = catTree('chi').map((g) => g.c.id).find((id) => !used.has(id)) || 'an';
+  S.gdraft = b ? Object.assign({}, b) : { id: null, cat: free, amount: 0 };
+  renderBudgetEdit('u');
+}
+function renderBudgetEdit(anim) {
+  const d = S.gdraft, c = bcat(d.cat);
+  openSheet('<h2>' + (d.id ? 'Sửa ngân sách' : 'Tạo ngân sách') + '</h2>'
+    + '<div class="field"><span>Nhóm</span><button class="pickbtn" data-act="pickcat" data-mode="budget">' + catIcon(c) + '<span style="flex:1;min-width:0"><b>' + esc(c.name) + '</b>' + (c.parent ? '<span class="lbl">' + esc(c.root.name) + '</span>' : d.cat !== '*' && catTree('chi').some((g) => g.c.id === d.cat && g.kids.length) ? '<span class="lbl">Gồm cả các nhóm con</span>' : '') + '</span>' + svg(IC.right, 18) + '</button></div>'
+    + '<label class="field"><span>Chi tối đa mỗi tháng</span><div class="moneywrap"><input class="inp money" id="f-gamt" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (d.amount ? num(d.amount) : '') + '"><span class="cur">đ</span></div></label>'
+    + '<div class="chips" style="margin:-6px 0 14px"><button class="chip" data-act="ga" data-v="500000">500k</button><button class="chip" data-act="ga" data-v="1000000">1tr</button><button class="chip" data-act="ga" data-v="2000000">2tr</button><button class="chip" data-act="ga" data-v="3000000">3tr</button><button class="chip" data-act="ga" data-v="5000000">5tr</button></div>'
+    + '<p class="note" style="margin-bottom:14px">Ngân sách lặp lại mỗi tháng. Khi một nhóm dùng tới 80% hoặc vượt mức, app sẽ báo ngay lúc bạn ghi khoản chi.</p>'
+    + '<button class="btn" data-act="gsave">Lưu ngân sách</button>', anim);
+}
+function saveBudget() {
+  const d = S.gdraft;
+  if (!d.amount) { toast('Nhập số tiền tối đa mỗi tháng nhé'); return; }
+  const list = budgetList();
+  if (list.some((x) => x.cat === d.cat && x.id !== d.id)) { toast(bcat(d.cat).name + ' đã có ngân sách rồi'); return; }
+  if (d.id) { const i = list.findIndex((x) => x.id === d.id); list[i] = d; } else { d.id = uid(); list.push(d); }
+  saveSettings(); closeSheet(); render(); syncWidget();
+  toast('Đã lưu ngân sách ' + bcat(d.cat).name);
+}
+function budgetWarn(e) {
+  if (typeOf(e) !== 'chi') return;
+  const d = pkey(e.date), list = monthEntries(d.getFullYear(), d.getMonth());
+  for (const b of budgetList()) {
+    if (!b.amount || !inBudget(b, e)) continue;
+    const after = spentIn(b, list), before = after - e.amount, ra = after / b.amount, rb = before / b.amount, name = bcat(b.cat).name;
+    if (ra > 1) { setTimeout(() => toast(name + ' đã vượt ngân sách ' + money(after - b.amount)), 1800); return; }
+    if (ra >= 0.8 && rb < 0.8) { setTimeout(() => toast(name + ' đã dùng ' + Math.round(ra * 100) + '% ngân sách tháng'), 1800); return; }
+  }
+}
+
+/* ================= group detail & donut ================= */
+function openGroup(id, Y, M) {
+  const c = catOf(id), list = monthEntries(Y, M).filter((e) => catOf(e.cat).root.id === id).sort(byTime);
+  const total = sumOf(list), subs = new Map();
+  list.forEach((e) => { const k = catOf(e.cat).id; subs.set(k, (subs.get(k) || 0) + e.amount); });
+  const chips = subs.size > 1 ? '<div class="chips" style="margin-bottom:8px">' + [...subs].sort((a, b) => b[1] - a[1]).map(([sid, v]) => { const s = catOf(sid); return '<span class="chip" style="cursor:default">' + catIcon(s, 'sm') + esc(s.name) + ' · ' + short(v) + '</span>'; }).join('') + '</div>' : '';
+  const b = c.type === 'chi' ? budgetList().find((x) => x.cat === id) : null;
+  openSheet('<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:12px">' + catIcon(c, 'lg') + '<div class="col"><h2 style="margin:0">' + esc(c.name) + '</h2><span class="lbl">Tháng ' + (M + 1) + '/' + Y + ' · ' + list.length + ' khoản</span></div></div>'
+    + '<div class="twin" style="margin-bottom:10px"><div class="mini"><span class="lbl">' + (c.type === 'thu' ? 'Tổng thu' : 'Tổng chi') + '</span><b' + (c.type === 'thu' ? ' class="inc"' : '') + '>' + money(total) + '</b></div><div class="mini"><span class="lbl">' + (b ? 'Ngân sách' : 'Trung bình/khoản') + '</span><b>' + (b ? money(b.amount) : money(list.length ? total / list.length : 0)) + '</b></div></div>'
+    + chips + (list.length ? list.map((e, i) => itemRow(e, i, true)).join('') : '<div class="empty">Không có khoản nào.</div>'), 'u');
+}
+const DPAL = ['#e2557f', '#3b8fd6', '#e8a33d', '#3fa58f', '#8c5f93', '#e07a3f', '#5c6b8a', '#2e9e5b', '#c0504d', '#8b5e48'];
+function donutHtml(list, type, Y, M) {
+  const m = new Map();
+  for (const e of list) { const c = catOf(e.cat); if (c.type === type) m.set(c.root.id, (m.get(c.root.id) || 0) + e.amount); }
+  const arr = [...m.entries()].sort((a, b) => b[1] - a[1]), total = arr.reduce((a, x) => a + x[1], 0);
+  if (!total) return '';
+  const R = 52, C = 2 * Math.PI * R;
+  let off = 0;
+  const segs = arr.map(([id, v], i) => {
+    const len = v / total * C, gap = arr.length > 1 ? Math.min(2.2, len * 0.35) : 0;
+    const s = '<circle class="dseg" cx="70" cy="70" r="' + R + '" stroke="' + DPAL[i % DPAL.length] + '" stroke-dasharray="' + Math.max(0.1, len - gap).toFixed(2) + ' ' + (C - len + gap).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" style="animation-delay:' + (i * 0.05).toFixed(2) + 's"/>';
+    off += len;
+    return s;
+  }).join('');
+  const legend = arr.map(([id, v], i) => {
+    const c = catOf(id), p = Math.round(v / total * 100);
+    return '<button class="lrow" style="--i:' + i + '" data-act="grp" data-cat="' + id + '" data-y="' + Y + '" data-m="' + M + '"><i style="background:' + DPAL[i % DPAL.length] + '"></i>' + catIcon(c, 'sm') + '<span class="nm">' + esc(c.name) + '</span><span class="lbl">' + p + '%</span><b' + (type === 'thu' ? ' class="inc"' : '') + '>' + money(v) + '</b></button>';
+  }).join('');
+  return '<section class="glass card"><h2 class="sec">' + (type === 'thu' ? 'Cơ cấu thu nhập' : 'Cơ cấu chi tiêu') + '</h2>'
+    + '<div class="donut"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="' + R + '" class="dtrack"/>' + segs + '</svg>'
+    + '<div class="dtext"><span class="lbl">' + (type === 'thu' ? 'Thu nhập' : 'Chi tiêu') + '</span><b' + (type === 'thu' ? ' class="inc"' : '') + '>' + money(total) + '</b><span class="lbl">' + arr.length + ' nhóm</span></div></div>'
+    + '<div>' + legend + '</div></section>';
+}
+
 /* ================= android widget ================= */
 async function shrink(blob, max) {
   const bmp = await createImageBitmap(blob);
@@ -756,7 +898,8 @@ function syncWidget() {
     const mk = ymOf(new Date()), days = {};
     for (const e of S.entries) if (e.date.startsWith(mk) && typeOf(e) === 'chi') days[e.date] = (days[e.date] || 0) + e.amount;
     const last = S.entries.filter((e) => e.photo).sort(byTime)[0];
-    const msg = { month: mk, days, budget: S.settings.budget || 0, photoId: last ? last.id : '' };
+    const bs = budgetSummary(monthEntries(new Date().getFullYear(), new Date().getMonth()));
+    const msg = { month: mk, days, budget: bs ? bs.total : 0, photoId: last ? last.id : '' };
     try { if (last) msg.photo = await shrink(last.photo, 720); } catch (e) {}
     try { AND.updateWidget(JSON.stringify(msg)); } catch (e) {}
   }, 400);
@@ -792,9 +935,8 @@ async function restore(file) {
       await DB.put(x); dropUrl(x.id);
     }
     const s = data.settings || {};
-    if (s.budget) S.settings.budget = s.budget;
     const merge = (key) => { if (!Array.isArray(s[key])) return; const have = new Set((S.settings[key] || []).map((x) => x.id || x)); S.settings[key] = (S.settings[key] || []).concat(s[key].filter((x) => !have.has(x.id || x))); };
-    merge('custom'); merge('bills'); merge('hidden');
+    merge('custom'); merge('bills'); merge('hidden'); merge('budgets');
     if (s.over) S.settings.over = Object.assign({}, s.over, S.settings.over);
     saveSettings();
     S.entries = await DB.all();
@@ -869,7 +1011,7 @@ document.addEventListener('click', (ev) => {
     case 'edit': { const e = S.entries.find((x) => x.id === b.dataset.id); if (e) openEntry(e); break; }
     case 'etype': { const t = b.dataset.v; if (catOf(S.draft.cat).type !== t) { S.draft.cat = lastCat(t); renderEntry(); } break; }
     case 'pickcat': renderPicker(b.dataset.mode); break;
-    case 'pickback': if (S.pickMode === 'bill') renderBillEdit('l'); else renderEntry('l'); break;
+    case 'pickback': if (S.pickMode === 'bill') renderBillEdit('l'); else if (S.pickMode === 'budget') renderBudgetEdit('l'); else renderEntry('l'); break;
     case 'pick': pickDone(b.dataset.cat); break;
     case 'qcat': S.draft.cat = b.dataset.cat; renderEntry(); break;
     case 'k000': if (S.draft && S.draft.amount && S.draft.amount < 1e9) setAmount(S.draft.amount * 1000); break;
@@ -877,12 +1019,12 @@ document.addEventListener('click', (ev) => {
     case 'save': saveDraft(); break;
     case 'del': deleteDraft(b); break;
     case 'mprev': case 'mnext': {
-      const sc = b.dataset.scope, f = { home: 'off', list: 'loff', stats: 'soff' }[sc], dir = a === 'mnext' ? 'r' : 'l';
+      const sc = b.dataset.scope, f = { home: 'off', list: 'loff', stats: 'soff', budget: 'boff' }[sc], dir = a === 'mnext' ? 'r' : 'l';
       S[f] = Math.min(0, S[f] + (a === 'mnext' ? 1 : -1));
       if (sc === 'home') { render(); animate($('.grid'), dir); animate($('.mnav h2'), dir); } else render(dir);
       break;
     }
-    case 'lfilter': S.lfilter = b.dataset.v; render(); animate($('#view section > div:last-child'), 'u'); break;
+    case 'lfilter': { const y = $('#view').scrollTop; S.lfilter = b.dataset.v; render(); $('#view').scrollTop = y; animate($('#llist'), 'u'); const dn = $('.donut'); if (dn) animate(dn.parentNode, 'u'); break; }
     case 'phase': S.settings.phase = b.dataset.v; saveSettings(); applyTheme(); render(); break;
     case 'ctype': { const order = { chi: 0, thu: 1, vay: 2 }, dir = order[b.dataset.v] >= order[S.ctype] ? 'r' : 'l'; S.ctype = b.dataset.v; render(); animate($('#ctree'), dir); break; }
     case 'togglehidden': S.showHidden = !S.showHidden; render(); break;
@@ -895,6 +1037,13 @@ document.addEventListener('click', (ev) => {
     case 'csave': saveCat(); break;
     case 'cdel': deleteCat(b); break;
     case 'billnew': openBillEdit(null); break;
+    case 'budgetnew': openBudgetEdit(null); break;
+    case 'budget': { const x = budgetList().find((y) => y.id === b.dataset.id); if (x) openBudget(x); break; }
+    case 'budgetedit': { const x = budgetList().find((y) => y.id === S.budgetId); if (x) openBudgetEdit(x); break; }
+    case 'budgetdel': if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Bấm lần nữa để xoá'; } else { S.settings.budgets = budgetList().filter((y) => y.id !== S.budgetId); saveSettings(); closeSheet(); render(); syncWidget(); toast('Đã xoá ngân sách'); } break;
+    case 'ga': setAmount(+b.dataset.v, 'f-gamt'); break;
+    case 'gsave': saveBudget(); break;
+    case 'grp': openGroup(b.dataset.cat, +b.dataset.y, +b.dataset.m); break;
     case 'bill': { const x = bills().find((y) => y.id === b.dataset.id); if (x) openBill(x); break; }
     case 'billedit': { const x = bills().find((y) => y.id === S.billId); if (x) openBillEdit(x); break; }
     case 'billpay': payBill(); break;
@@ -912,7 +1061,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const t = ev.target, id = t.id;
-  if (id === 'f-amt' || id === 'f-bamt') setAmount(digits(t.value), id);
+  if (id === 'f-amt' || id === 'f-bamt' || id === 'f-gamt') setAmount(digits(t.value), id);
   else if (id === 'f-note' && S.draft) S.draft.note = t.value;
   else if (id === 'f-who' && S.draft) S.draft.who = t.value;
   else if (id === 'f-date' && S.draft) S.draft.date = t.value;
@@ -927,9 +1076,6 @@ document.addEventListener('input', (ev) => {
       g.querySelectorAll('.crow').forEach((r) => { const hit = !q || r.dataset.name.includes(q); r.style.display = hit ? '' : 'none'; any = any || hit; });
       g.style.display = any ? '' : 'none';
     });
-  } else if (id === 's-budget') {
-    const v = digits(t.value);
-    S.settings.budget = v; saveSettings(); t.value = v ? num(v) : ''; syncWidget();
   }
 });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; if (S.tab === 'set' && !S.sheetOpen) render(); });
@@ -938,7 +1084,7 @@ window.addEventListener('resize', () => updateTabs());
 /* ================= start ================= */
 (async function boot() {
   document.querySelectorAll('.tab').forEach((b) => {
-    const m = { home: ['home', 'Trang chủ'], list: ['list', 'Ghi chép'], stats: ['chart', 'Thống kê'], set: ['set', 'Cài đặt'] }[b.dataset.tab];
+    const m = { home: ['home', 'Trang chủ'], list: ['list', 'Ghi chép'], budget: ['budget', 'Ngân sách'], stats: ['chart', 'Thống kê'] }[b.dataset.tab];
     b.innerHTML = svg(IC[m[0]], 22, 1.8) + m[1];
   });
   $('.cam').innerHTML = svg(IC.cam, 26, 1.9);
