@@ -248,3 +248,10 @@ h1{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:28px;font-wei
 .lightbox .lbp{left:10px}.lightbox .lbx{right:10px}
 /* ---------- v3.0: account & sync ---------- */
 .pendph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:160px;border-radius:18px;background:var(--inputBg);color:var(--sub);font-size:13px}
+/* ---------- v3.1: clearer day groups in Ghi chép ---------- */
+.dgrp{margin-top:16px}
+.dgrp:first-child{margin-top:6px}
+.dgrp .dayhead{font-size:14.5px;font-weight:800;color:var(--ink);background:var(--accSoft);border-radius:12px;padding:9px 12px;align-items:center;letter-spacing:.1px;margin-bottom:2px}
+.dgrp .dayhead>span:last-child{font-size:14px;font-weight:800}
+.dgrp .item{border-bottom:1px solid var(--line2);padding:11px 2px}
+.dgrp .item:last-child{border-bottom:0;padding-bottom:4px}

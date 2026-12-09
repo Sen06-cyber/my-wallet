@@ -469,7 +469,7 @@ function viewList() {
   let body = '', i = 0;
   for (const key of [...days.keys()].sort().reverse()) {
     const items = days.get(key).sort(byTime), dt = totals(items);
-    body += '<div class="dayhead"><span>' + dayName(pkey(key)) + '</span><span>' + (dt.thu ? '<span class="inc">+' + short(dt.thu) + '</span> ' : '') + (dt.chi ? '−' + short(dt.chi) : '') + '</span></div>' + items.map((e) => itemRow(e, i++, false, wf === 'all' ? null : wf)).join('');
+    body += '<div class="dgrp"><div class="dayhead"><span>' + dayName(pkey(key)) + '</span><span>' + (dt.thu ? '<span class="inc">+' + short(dt.thu) + '</span> ' : '') + (dt.chi ? '−' + short(dt.chi) : '') + '</span></div>' + items.map((e) => itemRow(e, i++, false, wf === 'all' ? null : wf)).join('') + '</div>';
   }
   return '<h1 class="title">Ghi chép</h1>'
     + '<section class="glass card" style="padding-top:4px">' + monthNav('list', view)
@@ -534,7 +534,7 @@ function viewSettings() {
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">' + (Cloud.on() ? 'Đăng xuất và xoá dữ liệu trên máy này' : 'Xoá toàn bộ dữ liệu') + '</button>' + (Cloud.on() ? '<p class="note">Dữ liệu trong tài khoản vẫn còn, đăng nhập lại là có đủ. Dùng khi đưa máy này cho người khác.</p>' : '') + '</section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 3.0</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 3.1</p>';
 }
 
 function viewCats() {
@@ -1255,6 +1255,7 @@ function renderCatEdit(anim) {
     + '<div class="field"><span>Màu</span><div class="colors">' + COLORS.map((c) => '<button class="' + (d.color === c ? 'on' : '') + '" style="background:' + c + '" data-act="ccolor" data-v="' + c + '" aria-label="Màu ' + c + '"></button>').join('') + '</div></div>'
     + (isNew || d.type === 'vay' ? '' : '<button class="link" data-act="chide" style="border:0">' + svg(d.hidden ? IC.eye : IC.eyeoff, 20) + '<span class="t">' + (d.hidden ? 'Bật lại nhóm này' : 'Ẩn nhóm này (giữ nguyên các khoản cũ)') + '</span></button>')
     + '<button class="btn" data-act="csave">Lưu nhóm</button>'
+    + (!isNew && d.type !== 'vay' && d.from !== 'pick' ? '<button class="btn ghost" data-act="cmerge" style="margin-top:6px">' + svg(IC.swap, 18) + 'Gộp vào nhóm khác</button>' : '')
     + (d.custom && !isNew && !used && !d.hasKids ? '<button class="btn danger" data-act="cdel" style="margin-top:6px">Xoá nhóm</button>' : ''), anim);
 }
 function saveCat() {
@@ -1280,6 +1281,74 @@ function deleteCat(btn) {
   const id = S.cdraft.id;
   S.settings.custom = (S.settings.custom || []).filter((c) => c.id !== id);
   saveSettings(); closeSheet(); render(); toast('Đã xoá nhóm');
+}
+
+/* ---------- merge categories ---------- */
+const catKids = (id) => cats().list.filter((k) => k.parent === id);
+function catUses(ids) { const set = new Set(ids); return S.entries.filter((e) => set.has(e.cat)).length; }
+function openMergePick() {
+  const A = catOf(S.cdraft.id), skip = new Set([A.id].concat(catKids(A.id).map((k) => k.id)));
+  S.mdraft = { from: A.id, to: null, all: false };
+  const tree = catTree(A.type, true).filter((g) => !skip.has(g.c.id));
+  const row = (c, sub) => '<button class="crow' + (sub ? ' sub' : ' root') + (c.hidden ? ' dim' : '') + '" data-act="mpick" data-cat="' + c.id + '" data-name="' + esc(fold(c.name)) + '">' + catIcon(c, sub ? 'sm' : '') + '<span class="nm">' + esc(c.name) + '</span><span class="chev">' + svg(IC.right, 18) + '</span></button>';
+  openSheet('<div class="row" style="margin-bottom:8px;justify-content:flex-start"><button class="icb" data-act="mback" aria-label="Quay lại">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Gộp “' + esc(A.name) + '” vào…</h2></div>'
+    + '<p class="note" style="margin-bottom:8px">Chọn nhóm sẽ nhận toàn bộ giao dịch của “' + esc(A.name) + '”. Có thể chọn nhóm chính hoặc nhóm con.</p>'
+    + '<input class="inp" id="f-search" placeholder="Tìm nhóm…" autocomplete="off" style="margin-bottom:6px">'
+    + '<div id="catlist">' + tree.map((g, i) => '<div class="grp" style="--i:' + i + '">' + row(g.c) + g.kids.filter((k) => !skip.has(k.id)).map((k) => row(k, true)).join('') + '</div>').join('') + '</div>', 'r');
+}
+function renderMerge(anim) {
+  const m = S.mdraft, A = catOf(m.from), B = catOf(m.to), kids = catKids(A.id);
+  const own = catUses([A.id]), kidUses = catUses(kids.map((k) => k.id));
+  const allIn = kids.length && (m.all || B.parent);
+  const total = own + (allIn ? kidUses : 0);
+  const tag = (c) => '<span class="row" style="gap:8px;justify-content:flex-start;min-width:0">' + catIcon(c, 'sm') + '<b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.name) + '</b></span>';
+  const kidTxt = !kids.length ? ''
+    : B.parent ? '<p class="note" style="margin-bottom:10px">“' + esc(B.name) + '” là nhóm con, nên ' + kids.length + ' nhóm con của “' + esc(A.name) + '” (' + kidUses + ' giao dịch) cũng được gộp hết vào “' + esc(B.name) + '”.</p>'
+    : '<button class="switchrow" data-act="mall"><span><b>Gộp luôn ' + kids.length + ' nhóm con</b><span class="lbl" style="display:block">' + (m.all ? 'Cả ' + kidUses + ' giao dịch của các nhóm con cũng chuyển vào “' + esc(B.name) + '”, các nhóm con bị xoá.' : 'Các nhóm con (' + kids.map((k) => esc(k.name)).join(', ') + ') được giữ nguyên, chuyển sang nằm trong “' + esc(B.name) + '”.') + '</span></span><span class="switch' + (m.all ? ' on' : '') + '"><i></i></span></button>';
+  openSheet('<div class="row" style="margin-bottom:10px;justify-content:flex-start"><button class="icb" data-act="mrepick" aria-label="Chọn nhóm khác">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Gộp nhóm</h2></div>'
+    + '<div class="mini" style="margin-bottom:12px;gap:4px;display:flex;flex-direction:column;align-items:stretch"><span class="lbl">Gộp nhóm</span>' + tag(A) + '<span class="lbl">' + own + ' giao dịch' + (kids.length ? ' · ' + kids.length + ' nhóm con' : '') + '</span>'
+    + '<span style="align-self:center;color:var(--acc);margin:2px 0">' + svg('<path d="M12 4v15M6 13l6 6 6-6"/>', 22, 2.2) + '</span>'
+    + '<span class="lbl">vào nhóm</span>' + tag(B) + '<span class="lbl">' + catUses([B.id]) + ' giao dịch hiện có' + (B.parent ? ' · nhóm con của ' + esc(catOf(B.parent).name) : '') + '</span></div>'
+    + kidTxt
+    + '<p class="note" style="margin-bottom:14px">Sau khi gộp: <b>' + total + ' giao dịch</b> chuyển sang “' + esc(B.name) + '”, không mất giao dịch nào. Ngân sách và hóa đơn định kỳ của “' + esc(A.name) + '” cũng chuyển theo. Nhóm “' + esc(A.name) + '” ' + (A.custom ? 'bị xoá' : 'được ẩn đi (nhóm có sẵn của app)') + '. Việc này không hoàn tác được.</p>'
+    + '<button class="btn" data-act="mgo">Gộp vào “' + esc(B.name) + '”</button>'
+    + '<button class="btn ghost" data-act="mcancel" style="margin-top:6px">Huỷ</button>', anim || 'r');
+}
+function setCatProp(id, props) {
+  const st = S.settings, c = (st.custom || []).find((x) => x.id === id);
+  if (c) { Object.assign(c, props); if (props.parent) delete c.type; }
+  else { st.over = st.over || {}; st.over[id] = Object.assign({}, st.over[id], props); }
+}
+function dropCat(id) {
+  const st = S.settings;
+  if ((st.custom || []).some((x) => x.id === id)) st.custom = st.custom.filter((x) => x.id !== id);
+  else { st.hidden = (st.hidden || []).filter((x) => x !== id).concat([id]); }
+}
+async function doMerge(btn) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  const m = S.mdraft, A = catOf(m.from), B = catOf(m.to), kids = catKids(A.id), st = S.settings;
+  const allIn = kids.length && (m.all || B.parent);
+  const gone = [A.id].concat(allIn ? kids.map((k) => k.id) : []), set = new Set(gone);
+  const list = S.entries.filter((e) => set.has(e.cat));
+  list.forEach((e) => { e.cat = B.id; e.type = B.type; });
+  if (list.length) await DB.putMany(list);
+  if (kids.length && !allIn) kids.forEach((k) => setCatProp(k.id, { parent: B.id }));
+  gone.forEach(dropCat);
+  st.hidden = (st.hidden || []).filter((x) => x !== B.id);
+  const keep = [];
+  for (const b of st.budgets || []) {
+    if (!set.has(b.cat)) { keep.push(b); continue; }
+    const have = (st.budgets || []).find((x) => x.cat === B.id) || keep.find((x) => x.cat === B.id);
+    if (have) have.amount = (+have.amount || 0) + (+b.amount || 0); else { b.cat = B.id; keep.push(b); }
+  }
+  st.budgets = keep.filter((b, i) => keep.findIndex((x) => x.cat === b.cat) === i);
+  for (const b of st.bills || []) if (set.has(b.cat)) b.cat = B.id;
+  for (const t in st.recent || {}) st.recent[t] = [...new Set(st.recent[t].map((x) => (set.has(x) ? B.id : x)))];
+  saveSettings();
+  S.mdraft = null; S.cdraft = null;
+  closeSheet(); render(); syncWidget();
+  toast('Đã gộp ' + list.length + ' giao dịch vào “' + B.name + '”');
 }
 
 /* ---------- bills ---------- */
@@ -2392,6 +2461,13 @@ document.addEventListener('click', (ev) => {
     case 'chide': S.cdraft.hidden = !S.cdraft.hidden; renderCatEdit(); break;
     case 'csave': saveCat(); break;
     case 'cdel': deleteCat(b); break;
+    case 'cmerge': openMergePick(); break;
+    case 'mback': renderCatEdit('l'); break;
+    case 'mpick': S.mdraft.to = b.dataset.cat; S.mdraft.all = false; renderMerge('r'); break;
+    case 'mrepick': openMergePick(); break;
+    case 'mall': S.mdraft.all = !S.mdraft.all; renderMerge(null); break;
+    case 'mgo': doMerge(b); break;
+    case 'mcancel': S.mdraft = null; closeSheet(); break;
     case 'billnew': openBillEdit(null); break;
     case 'budgetnew': openBudgetEdit(null); break;
     case 'budget': { const x = budgetList().find((y) => y.id === b.dataset.id); if (x) openBudget(x); break; }
