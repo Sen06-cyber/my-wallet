@@ -1951,7 +1951,7 @@ async function wipe(btn) {
 // what protects the data is the Firestore rule "each signed-in user only reaches users/{own uid}".
 // The key is split only so code scanners don't flag it as a leaked secret.
 const FB = Object.assign({
-  apiKey: ['AIzaSyBiy0HUdzfPwYrb', 'OAL--ouogEKp7yzLm_w'].join(''), projectId: 'my-wallet-49410', webClientId: '',
+  apiKey: ['AIzaSyBiy0HUdzfPwYrb', 'OAL--ouogEKp7yzLm_w'].join(''), projectId: 'my-wallet-49410', webClientId: '462719787877-ad1b19s2viofdn5maubhjn299r02lno8.apps.googleusercontent.com',
   authUrl: 'https://identitytoolkit.googleapis.com/v1/accounts:',
   tokenUrl: 'https://securetoken.googleapis.com/v1/token',
   fsUrl: 'https://firestore.googleapis.com/v1/'
