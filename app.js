@@ -526,7 +526,7 @@ function viewSettings() {
     + '<section class="glass card" style="gap:0"><button class="link" data-act="tab" data-tab="budget">' + svg(IC.budget, 20) + '<span class="t">Ngân sách<span class="lbl" style="display:block;font-weight:400">' + budgetList().length + ' ngân sách theo nhóm</span></span>' + svg(IC.right, 18) + '</button>' + link('wallets', CI.wallet, 'Ví & Tiết kiệm', wallets().length + ' ví · ' + openSavings().length + ' sổ tiết kiệm') + link('cats', IC.folder, 'Nhóm', 'Thêm, sửa, ẩn nhóm chi tiêu và thu nhập') + link('bills', IC.bell, 'Hóa đơn định kỳ', bills().length + ' hóa đơn') + link('loans', IC.handshake, 'Vay / Nợ', 'Theo dõi ai đang nợ ai') + '</section>'
     + '<section class="glass card"><div class="field" style="margin:0"><span>Phong cảnh</span>' + segHtml('phase', PHASES, S.settings.phase) + '</div></section>'
     + '<section class="glass card"><h2 class="sec">Ứng dụng</h2>' + install + '</section>'
-    + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. ' + (Cloud.on() ? 'Dữ liệu lưu trên máy này và trong tài khoản ' + esc(Cloud.st.email) + '.' : 'Mọi thứ chỉ lưu trên máy này' + (Cloud.ready() ? ' cho đến khi bạn đăng nhập.' : ', không gửi đi đâu.')) + '</p>'
+    + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. ' + (Cloud.on() ? 'Dữ liệu lưu trên máy này và trong tài khoản ' + esc(acctName(Cloud.st.email)) + '.' : 'Mọi thứ chỉ lưu trên máy này' + (Cloud.ready() ? ' cho đến khi bạn đăng nhập.' : ', không gửi đi đâu.')) + '</p>'
     + '<button class="btn ghost" data-act="backup">Sao lưu ra file</button><button class="btn ghost" data-act="restore">Khôi phục từ file</button>'
     + '<button class="btn ghost" data-act="mlimport">Nhập từ Money Lover (file CSV)</button>'
     + '<button class="btn ghost" data-act="bulk">' + svg(IC.img, 18) + 'Gắn ảnh vào giao dịch</button>'
@@ -2217,37 +2217,48 @@ function cloudCard() {
   if (!Cloud.ready()) return '';
   if (!Cloud.on()) return '<section class="glass card"><h2 class="sec">Tài khoản & đồng bộ</h2><p class="note">Đăng nhập để dữ liệu (cả ảnh) được lưu vào tài khoản của bạn. Đổi điện thoại chỉ cần đăng nhập lại là có đủ; dùng nhiều máy thì các máy tự đồng bộ với nhau.</p>'
     + (hasGoogle() ? '<button class="btn" data-act="glogin">' + svg(CI.users, 20) + 'Đăng nhập bằng Google</button>' : '')
-    + '<button class="btn' + (hasGoogle() ? ' ghost' : '') + '" data-act="elogin">' + svg(IC.mail, 20) + 'Đăng nhập bằng email</button></section>';
-  const who = Cloud.st.name || Cloud.st.email || 'Tài khoản';
-  return '<section class="glass card"><h2 class="sec">Tài khoản & đồng bộ</h2><div class="row" style="justify-content:flex-start;gap:12px">' + avatar(who) + '<div class="col" style="min-width:0;gap:0"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(who) + '</b><span class="lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (Cloud.st.name ? esc(Cloud.st.email) : 'Tài khoản email') + '</span></div></div>'
+    + '<button class="btn' + (hasGoogle() ? ' ghost' : '') + '" data-act="elogin">' + svg(IC.mail, 20) + 'Email / tên đăng nhập</button><p class="note">Ai cũng tạo được tài khoản riêng, mỗi tài khoản chỉ thấy dữ liệu của mình.</p></section>';
+  const who = Cloud.st.name || acctName(Cloud.st.email) || 'Tài khoản';
+  return '<section class="glass card"><h2 class="sec">Tài khoản & đồng bộ</h2><div class="row" style="justify-content:flex-start;gap:12px">' + avatar(who) + '<div class="col" style="min-width:0;gap:0"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(who) + '</b><span class="lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (Cloud.st.name ? esc(Cloud.st.email) : isUserAcct(Cloud.st.email) ? 'Tài khoản tên đăng nhập' : 'Tài khoản email') + '</span></div></div>'
     + '<p class="note" id="cloudst">' + cloudStatus() + '</p>'
     + '<div class="twin"><button class="btn ghost" data-act="csync">Đồng bộ ngay</button><button class="btn ghost" data-act="clogout">Đăng xuất</button></div></section>';
+}
+const userDomain = () => '@' + FB.projectId + '.firebaseapp.com';
+const isUserAcct = (email) => !!email && email.toLowerCase().endsWith(userDomain());
+const acctName = (email) => isUserAcct(email) ? email.slice(0, -userDomain().length) : email;
+function loginId(x) {
+  x = String(x || '').trim();
+  if (x.includes('@')) return x;
+  if (!/^[a-z0-9._-]{3,30}$/i.test(x)) return null;
+  return x.toLowerCase() + userDomain();
 }
 function openLogin(anim) {
   const d = S.ldraft || (S.ldraft = { mode: 'in', email: '', pw: '' }), up = d.mode === 'up';
   openSheet('<h2>' + (up ? 'Tạo tài khoản' : 'Đăng nhập') + '</h2>'
     + segHtml('lmode', [['in', 'Đăng nhập'], ['up', 'Tạo tài khoản']], d.mode, 'seg2') + '<div style="height:14px"></div>'
-    + '<label class="field"><span>Email</span><input class="inp" id="f-lemail" type="email" inputmode="email" autocomplete="email" placeholder="Ví dụ: ten@gmail.com" value="' + esc(d.email) + '"></label>'
+    + '<label class="field"><span>Email hoặc tên đăng nhập</span><input class="inp" id="f-lemail" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="Ví dụ: ten@gmail.com hoặc lan123" value="' + esc(d.email) + '"></label>'
     + '<label class="field"><span>Mật khẩu' + (up ? ' (ít nhất 6 ký tự)' : '') + '</span><input class="inp" id="f-lpw" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" value="' + esc(d.pw) + '"></label>'
     + '<button class="btn" data-act="lgo">' + (up ? 'Tạo tài khoản' : 'Đăng nhập') + '</button>'
-    + (up ? '<p class="note" style="margin-top:10px">Dùng chính địa chỉ Gmail của bạn cũng được. Mật khẩu này là mật khẩu riêng cho My Wallet, không phải mật khẩu Gmail.</p>' : '<button class="btn ghost" data-act="lforgot" style="margin-top:6px">Quên mật khẩu?</button><p class="note" style="margin-top:6px">Lần đầu dùng thì chọn “Tạo tài khoản”.</p>'), anim || 'u');
+    + (up ? '<p class="note" style="margin-top:10px">Dùng email nào cũng được (Gmail, Yahoo, Outlook…). Không có email thì đặt một <b>tên đăng nhập</b> bất kỳ, chỉ gồm chữ không dấu, số và dấu . _ - (ví dụ lan123). Mật khẩu là mật khẩu riêng cho My Wallet, không phải mật khẩu Gmail.</p><p class="note" style="margin-top:6px">Lưu ý: tài khoản tên đăng nhập không lấy lại được mật khẩu qua email nếu quên, hãy ghi nhớ kỹ.</p>' : '<button class="btn ghost" data-act="lforgot" style="margin-top:6px">Quên mật khẩu?</button><p class="note" style="margin-top:6px">Lần đầu dùng thì chọn “Tạo tài khoản”.</p>'), anim || 'u');
 }
 async function doLogin(btn) {
-  const d = S.ldraft, email = (d.email || '').trim();
-  if (!email || !d.pw) { toast(!email ? 'Nhập email nhé' : 'Nhập mật khẩu nhé'); return; }
+  const d = S.ldraft, raw = (d.email || '').trim(), email = loginId(raw);
+  if (!raw || !d.pw) { toast(!raw ? 'Nhập email hoặc tên đăng nhập nhé' : 'Nhập mật khẩu nhé'); return; }
+  if (!email) { toast('Tên đăng nhập 3–30 ký tự, chỉ gồm chữ không dấu, số và dấu . _ -'); return; }
   if (btn.disabled) return;
   btn.disabled = true; btn.textContent = 'Đang đăng nhập…';
   try {
     const j = await Cloud.auth(d.mode === 'up' ? 'signUp' : 'signInWithPassword', { email, password: d.pw });
     S.ldraft = null; closeSheet();
-    toast('Đã đăng nhập ' + email + ', đang đồng bộ…');
+    toast('Đã đăng nhập ' + acctName(email) + ', đang đồng bộ…');
     await Cloud.login(j);
-    if (!Cloud.err) toast('Đã đồng bộ xong với tài khoản ' + email);
+    if (!Cloud.err) toast('Đã đồng bộ xong với tài khoản ' + acctName(email));
   } catch (e) { btn.disabled = false; btn.textContent = d.mode === 'up' ? 'Tạo tài khoản' : 'Đăng nhập'; toast(cloudErr(e.message)); }
 }
 async function forgotPw() {
   const email = ((S.ldraft || {}).email || '').trim();
   if (!email) { toast('Nhập email trước, rồi bấm Quên mật khẩu'); const x = $('#f-lemail'); if (x) x.focus(); return; }
+  if (!email.includes('@')) { toast('Tài khoản tên đăng nhập không lấy lại mật khẩu qua email được'); return; }
   try { await Cloud.auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }); toast('Đã gửi thư đặt lại mật khẩu tới ' + email); }
   catch (e) { toast(cloudErr(e.message)); }
 }
