@@ -41,7 +41,8 @@ const IC = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   budget: '<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/>',
-  swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'
+  swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>'
 };
 const CI = {
   bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c1-2 3-2 4 0M13 7c1-2 3-2 4 0"/>',
@@ -191,10 +192,12 @@ const DB = {
   store(mode) { return this.db.transaction('entries', mode).objectStore('entries'); },
   wrap(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   all() { return this.wrap(this.store('readonly').getAll()); },
-  put(e) { return this.wrap(this.store('readwrite').put(e)); },
-  delMany(ids) { return new Promise((res, rej) => { const tx = this.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); ids.forEach((id) => st.delete(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
-  putMany(list) { return new Promise((res, rej) => { const tx = this.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); list.forEach((e) => st.put(e)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
-  del(id) { return this.wrap(this.store('readwrite').delete(id)); },
+  put(e) { Cloud.touch([e]); return this.wrap(this.store('readwrite').put(e)); },
+  delMany(ids) { Cloud.gone(ids); return this.rawDelMany(ids); },
+  rawDelMany(ids) { return new Promise((res, rej) => { const tx = this.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); ids.forEach((id) => st.delete(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
+  putMany(list) { Cloud.touch(list); return this.rawPutMany(list); },
+  rawPutMany(list) { return new Promise((res, rej) => { const tx = this.db.transaction('entries', 'readwrite'), st = tx.objectStore('entries'); list.forEach((e) => st.put(e)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); },
+  del(id) { Cloud.gone([id]); return this.wrap(this.store('readwrite').delete(id)); },
   clear() { return this.wrap(this.store('readwrite').clear()); }
 };
 const SKEY = 'sakura-settings';
@@ -202,7 +205,8 @@ function loadSettings() {
   const d = { phase: 'auto', custom: [], over: {}, hidden: [], bills: [], budgets: [], recent: {} };
   try { return Object.assign(d, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return d; }
 }
-function saveSettings() { S.catCache = null; try { localStorage.setItem(SKEY, JSON.stringify(S.settings)); } catch (e) {} }
+function rawSaveSettings() { S.catCache = null; try { localStorage.setItem(SKEY, JSON.stringify(S.settings)); } catch (e) {} }
+function saveSettings() { S.settings.upd = Date.now(); rawSaveSettings(); if (Cloud && Cloud.on()) { Cloud.st.sdirty = true; Cloud.save(); Cloud.soon(); } }
 
 const AND = window.MyWalletAndroid || null;
 let readyResolve;
@@ -241,8 +245,16 @@ const ymOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1);
 const monthEntries = (Y, M) => { const pre = Y + '-' + pad(M + 1); return S.entries.filter((e) => e.date.startsWith(pre)); };
 const sumOf = (list) => list.reduce((a, e) => a + e.amount, 0);
 const MAXPICS = 10;
-const picCount = (e) => (e.photo ? 1 : 0) + (Array.isArray(e.extra) ? e.extra.length : 0);
-const picsOf = (e) => (e.photo ? [{ photo: e.photo, thumb: e.thumb }] : []).concat(Array.isArray(e.extra) ? e.extra : []);
+const picsOf = (e) => (e.photo || e.pid ? [{ photo: e.photo || null, thumb: e.thumb || null, pid: e.pid }] : []).concat(Array.isArray(e.extra) ? e.extra : []);
+const picCount = (e) => picsOf(e).length;
+const pidsOf = (e) => picsOf(e).map((p) => p.pid).filter(Boolean);
+function setPics(e, list) {
+  const f = list[0];
+  e.photo = f ? f.photo || null : null; e.thumb = f ? f.thumb || f.photo || null : null;
+  if (f && f.pid) e.pid = f.pid; else delete e.pid;
+  const rest = list.slice(1).map((p) => (p.pid ? { photo: p.photo || null, thumb: p.thumb || p.photo || null, pid: p.pid } : { photo: p.photo, thumb: p.thumb || p.photo }));
+  if (rest.length) e.extra = rest; else delete e.extra;
+}
 function totals(list) {
   let chi = 0, thu = 0;
   for (const e of list) { if (e.excl) continue; const t = typeOf(e); if (t === 'chi') chi += e.amount; else if (t === 'thu') thu += e.amount; }
@@ -510,18 +522,19 @@ function viewSettings() {
     : '<p class="note">Để cài: mở menu ⋮ của Chrome rồi chọn “Cài đặt ứng dụng”.</p>';
   const link = (page, icon, title, sub) => '<button class="link" data-act="sub" data-page="' + page + '">' + svg(icon, 20) + '<span class="t">' + title + (sub ? '<span class="lbl" style="display:block;font-weight:400">' + sub + '</span>' : '') + '</span>' + svg(IC.right, 18) + '</button>';
   return backHead('Cài đặt')
+    + cloudCard()
     + '<section class="glass card" style="gap:0"><button class="link" data-act="tab" data-tab="budget">' + svg(IC.budget, 20) + '<span class="t">Ngân sách<span class="lbl" style="display:block;font-weight:400">' + budgetList().length + ' ngân sách theo nhóm</span></span>' + svg(IC.right, 18) + '</button>' + link('wallets', CI.wallet, 'Ví & Tiết kiệm', wallets().length + ' ví · ' + openSavings().length + ' sổ tiết kiệm') + link('cats', IC.folder, 'Nhóm', 'Thêm, sửa, ẩn nhóm chi tiêu và thu nhập') + link('bills', IC.bell, 'Hóa đơn định kỳ', bills().length + ' hóa đơn') + link('loans', IC.handshake, 'Vay / Nợ', 'Theo dõi ai đang nợ ai') + '</section>'
     + '<section class="glass card"><div class="field" style="margin:0"><span>Phong cảnh</span>' + segHtml('phase', PHASES, S.settings.phase) + '</div></section>'
     + '<section class="glass card"><h2 class="sec">Ứng dụng</h2>' + install + '</section>'
-    + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. Mọi thứ chỉ lưu trên máy này, không gửi đi đâu.</p>'
+    + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. ' + (Cloud.on() ? 'Dữ liệu lưu trên máy này và trong tài khoản ' + esc(Cloud.st.email) + '.' : 'Mọi thứ chỉ lưu trên máy này' + (Cloud.ready() ? ' cho đến khi bạn đăng nhập.' : ', không gửi đi đâu.')) + '</p>'
     + '<button class="btn ghost" data-act="backup">Sao lưu ra file</button><button class="btn ghost" data-act="restore">Khôi phục từ file</button>'
     + '<button class="btn ghost" data-act="mlimport">Nhập từ Money Lover (file CSV)</button>'
     + '<button class="btn ghost" data-act="bulk">' + svg(IC.img, 18) + 'Gắn ảnh vào giao dịch</button>'
     + '<p class="note">Chọn nhiều ảnh trong máy một lúc (ví dụ ảnh hoá đơn, ảnh chụp màn hình chuyển khoản), app ghép từng ảnh với giao dịch cùng ngày.</p>'
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
-    + '<section class="glass card"><button class="btn danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.7</p>';
+    + '<section class="glass card"><button class="btn danger" data-act="wipe">' + (Cloud.on() ? 'Đăng xuất và xoá dữ liệu trên máy này' : 'Xoá toàn bộ dữ liệu') + '</button>' + (Cloud.on() ? '<p class="note">Dữ liệu trong tài khoản vẫn còn, đăng nhập lại là có đủ. Dùng khi đưa máy này cho người khác.</p>' : '') + '</section>'
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 3.0</p>';
 }
 
 function viewCats() {
@@ -1095,11 +1108,11 @@ function renderEntry(anim) {
   if (S.draftUrl) { URL.revokeObjectURL(S.draftUrl); S.draftUrl = null; }
   (S.draftUrls || []).forEach((u) => URL.revokeObjectURL(u));
   const pics = d.pics, n = pics.length, sel = d.sel = Math.min(d.sel || 0, Math.max(0, n - 1));
-  S.draftUrls = n > 1 ? pics.map((x) => URL.createObjectURL(x.thumb || x.photo)) : [];
-  if (n) S.draftUrl = URL.createObjectURL(pics[sel].photo);
+  S.draftUrls = n > 1 ? pics.map((x) => (x.thumb || x.photo ? URL.createObjectURL(x.thumb || x.photo) : '')) : [];
+  if (n && pics[sel].photo) S.draftUrl = URL.createObjectURL(pics[sel].photo);
   const add = n >= MAXPICS ? '' : '<button class="chip" data-act="rephoto">' + svg(IC.cam, 16) + (n ? 'Chụp thêm' : 'Chụp ảnh') + '</button><button class="chip" data-act="repick">' + svg(IC.img, 16) + (n ? 'Chọn thêm' : 'Chọn ảnh') + '</button>';
   const photo = n
-    ? '<button class="preview" data-act="zoom" aria-label="Xem ảnh lớn"><img src="' + S.draftUrl + '" alt="Ảnh khoản này">' + (n > 1 ? '<span class="pcount">' + (sel + 1) + ' / ' + n + '</span>' : '') + '</button>'
+    ? '<button class="preview" data-act="zoom" aria-label="Xem ảnh lớn">' + (S.draftUrl ? '<img src="' + S.draftUrl + '" alt="Ảnh khoản này">' : '<span class="pendph">Đang tải ảnh từ tài khoản…</span>') + (n > 1 ? '<span class="pcount">' + (sel + 1) + ' / ' + n + '</span>' : '') + '</button>'
       + (n > 1 ? '<div class="pstrip">' + pics.map((x, i) => '<button class="pth' + (i === sel ? ' on' : '') + '" data-act="psel" data-i="' + i + '" style="background-image:url(' + S.draftUrls[i] + ')" aria-label="Ảnh ' + (i + 1) + '">' + (i === 0 ? '<span>Bìa</span>' : '') + '</button>').join('') + '</div>' : '')
       + '<div class="chips" style="margin:10px 0 14px">' + add + (sel > 0 ? '<button class="chip" data-act="pcover">Làm ảnh bìa</button>' : '') + '<button class="chip" data-act="rmphoto">' + (n > 1 ? 'Bỏ ảnh này' : 'Bỏ ảnh') + '</button></div>'
     : '<div class="chips" style="margin-bottom:14px">' + add + '</div>';
@@ -1138,8 +1151,12 @@ async function saveDraft() {
   if (!d.amount) { toast('Nhập số tiền trước nhé'); const a = $('#f-amt'); if (a) a.focus(); return; }
   if (!d.date) d.date = dkey(new Date());
   const c = catOf(d.cat);
-  const e = { id: d.id || uid(), wallet: accId(d.wallet), excl: (c.type !== 'vay' && !!d.excl) || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', photo: d.pics.length ? d.pics[0].photo : null, thumb: d.pics.length ? d.pics[0].thumb : null, created: d.created };
-  if (d.pics.length > 1) e.extra = d.pics.slice(1, MAXPICS);
+  const e = { id: d.id || uid(), wallet: accId(d.wallet), excl: (c.type !== 'vay' && !!d.excl) || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', created: d.created };
+  setPics(e, d.pics.slice(0, MAXPICS));
+  const old = d.id ? S.entries.find((x) => x.id === d.id) : null;
+  if (old && old.cp) e.cp = old.cp;
+  if (old && old.upd) e.upd = old.upd;
+  if (d.pics.some((x) => x.pid && !x.photo)) e.pend = 1;
   try { await DB.put(e); } catch (err) { toast('Không lưu được: ' + (err && err.name === 'QuotaExceededError' ? 'máy hết dung lượng' : 'lỗi bộ nhớ')); return; }
   dropUrl(e.id);
   const i = S.entries.findIndex((x) => x.id === e.id);
@@ -1921,10 +1938,343 @@ async function wipe(btn) {
   await DB.clear();
   for (const id of [...S.urls.keys()]) dropUrl(id);
   S.entries = [];
-  S.settings.bills = []; S.settings.wallets = []; S.settings.savings = []; S.lwallet = 'all';
+  const was = Cloud.on();
+  if (was) Cloud.logout();
+  S.settings = { phase: S.settings.phase || 'auto', custom: [], over: {}, hidden: [], bills: [], budgets: [], recent: {}, wallets: [], savings: [], mig26: 1 }; S.lwallet = 'all';
   wallets();
-  saveSettings();
-  toast('Đã xoá toàn bộ dữ liệu'); render(); syncWidget();
+  rawSaveSettings();
+  toast(was ? 'Đã đăng xuất và xoá dữ liệu trên máy này. Dữ liệu trong tài khoản vẫn còn' : 'Đã xoá toàn bộ dữ liệu'); render(); syncWidget();
+}
+
+/* ================= account & sync (Firebase, plain REST, no SDK) ================= */
+const FB = Object.assign({
+  apiKey: '', projectId: '', webClientId: '',
+  authUrl: 'https://identitytoolkit.googleapis.com/v1/accounts:',
+  tokenUrl: 'https://securetoken.googleapis.com/v1/token',
+  fsUrl: 'https://firestore.googleapis.com/v1/'
+}, window.MW_FB || {});
+const CKEY = 'mw-cloud';
+const b64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
+const unb64 = (s, type) => { const bin = atob(s || ''), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: type || 'image/webp' }); };
+const fsBase = () => 'projects/' + FB.projectId + '/databases/(default)/documents';
+const fsName = (coll, id) => fsBase() + '/users/' + Cloud.st.uid + '/' + coll + '/' + id;
+const CLOUD_SKIP = ['photo', 'thumb', 'extra', 'pid', 'cp', 'pend', 'upd'];
+function cloudJson(e, pids) { const x = {}; for (const k in e) if (!CLOUD_SKIP.includes(k) && e[k] !== undefined) x[k] = e[k]; x.pics = pids; return x; }
+function cloudErr(m) {
+  m = String(m || '');
+  if (/EMAIL_EXISTS/.test(m)) return 'Email này đã có tài khoản, hãy chọn Đăng nhập';
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m)) return 'Sai email hoặc mật khẩu';
+  if (/WEAK_PASSWORD/.test(m)) return 'Mật khẩu cần ít nhất 6 ký tự';
+  if (/INVALID_EMAIL|MISSING_EMAIL/.test(m)) return 'Email chưa đúng';
+  if (/MISSING_PASSWORD/.test(m)) return 'Nhập mật khẩu nhé';
+  if (/TOO_MANY_ATTEMPTS/.test(m)) return 'Thử sai nhiều lần quá, đợi một lúc rồi thử lại';
+  if (/OPERATION_NOT_ALLOWED/.test(m)) return 'Cách đăng nhập này chưa được bật trong Firebase';
+  if (/PERMISSION_DENIED/.test(m)) return 'Máy chủ từ chối ghi, kiểm tra lại phần Rules của Firestore';
+  if (/RESOURCE_EXHAUSTED|QUOTA/.test(m)) return 'Hết lượt miễn phí trong ngày của Firebase, ngày mai app tự đồng bộ tiếp';
+  if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'Không kết nối được, kiểm tra mạng';
+  return 'Lỗi đồng bộ: ' + m;
+}
+function mergeSettings(a, b) {
+  const out = Object.assign({}, a, b), key = (x) => x && (x.id || x.cat) || JSON.stringify(x);
+  for (const k of ['custom', 'bills', 'budgets', 'wallets', 'savings']) {
+    const r = Array.isArray(b[k]) ? b[k] : [], l = Array.isArray(a[k]) ? a[k] : [], have = new Set(r.map(key));
+    out[k] = r.concat(l.filter((x) => !have.has(key(x))));
+  }
+  out.hidden = [...new Set([].concat(b.hidden || [], a.hidden || []))];
+  out.over = Object.assign({}, a.over, b.over);
+  return out;
+}
+function applySettings(obj) {
+  S.settings = Object.assign({ phase: 'auto', custom: [], over: {}, hidden: [], bills: [], budgets: [], recent: {} }, obj);
+  rawSaveSettings(); applyTheme();
+}
+var Cloud = {
+  st: (() => { try { return JSON.parse(localStorage.getItem(CKEY) || '{}') || {}; } catch (e) { return {}; } })(),
+  dset: new Set(), busy: false, again: false, err: '', t: null, rt: null,
+  ready() { return !!(FB.apiKey && FB.projectId); },
+  on() { return this.ready() && !!(this.st.uid && this.st.refresh); },
+  save() { this.st.dirty = [...this.dset]; try { localStorage.setItem(CKEY, JSON.stringify(this.st)); } catch (e) {} },
+  soon(ms) { if (!this.on()) return; clearTimeout(this.t); this.t = setTimeout(() => this.sync(), ms || 4000); },
+  touch(list) {
+    const now = Date.now(); let n = 0;
+    for (const e of list) { if (!e || e.src === 'auto') continue; e.upd = Math.max(now, (e.upd || 0) + 1); if (this.on()) { this.dset.add(e.id); n++; } }
+    if (n) { this.save(); this.soon(); }
+  },
+  gone(ids) {
+    if (!this.on()) return;
+    const gp = this.st.gp || (this.st.gp = {});
+    for (const id of ids) {
+      if (String(id).startsWith('auto-')) continue;
+      const e = S.entries.find((x) => x.id === id), p = e ? pidsOf(e) : [];
+      if (p.length || (e && e.cp && e.cp.length)) gp[id] = [...new Set(p.concat(e.cp || []))];
+      this.dset.add(id);
+    }
+    this.save(); this.soon();
+  },
+  async auth(kind, body) {
+    const withTok = kind !== 'sendOobCode';
+    const r = await fetch(FB.authUrl + kind + '?key=' + FB.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withTok ? Object.assign({ returnSecureToken: true }, body) : body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
+    return j;
+  },
+  async login(j) {
+    this.st = { uid: j.localId, email: j.email || '', name: j.displayName || j.fullName || '', id: j.idToken, refresh: j.refreshToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, first: true, sdirty: true, cur: null };
+    this.dset = new Set(S.entries.filter((e) => e.src !== 'auto').map((e) => e.id));
+    this.err = ''; this.save(); render();
+    await this.sync();
+  },
+  logout() { clearTimeout(this.t); this.st = {}; this.dset = new Set(); this.err = ''; this.save(); },
+  async token() {
+    if (this.st.id && Date.now() < (this.st.exp || 0) - 60000) return this.st.id;
+    const r = await fetch(FB.tokenUrl + '?key=' + FB.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(this.st.refresh || '') });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const m = (j.error && j.error.message) || 'HTTP ' + r.status;
+      if (/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(m)) { this.logout(); render(); toast('Phiên đăng nhập đã hết, hãy đăng nhập lại'); }
+      throw new Error(m);
+    }
+    this.st.id = j.id_token; this.st.refresh = j.refresh_token || this.st.refresh; this.st.exp = Date.now() + (+j.expires_in || 3600) * 1000; this.save();
+    return this.st.id;
+  },
+  async fs(method, path, body) {
+    const tok = await this.token();
+    const r = await fetch(FB.fsUrl + path, { method, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 404 && method === 'GET') return null;
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && j.error && (j.error.status || j.error.message)) || 'HTTP ' + r.status);
+    return j;
+  },
+  commit(writes) { return this.fs('POST', fsBase() + ':commit', { writes }); },
+  async sync() {
+    if (!this.on()) return;
+    if (this.busy) { this.again = true; return; }
+    if (navigator.onLine === false) { this.err = 'Đang không có mạng, có mạng lại app tự đồng bộ'; this.paint(); return; }
+    this.busy = true; this.err = ''; this.paint();
+    try {
+      await this.syncSettings();
+      const n = await this.pull();
+      await this.push();
+      if (n) { render(); syncWidget(); }
+      this.st.first = false; this.st.last = Date.now(); this.save();
+      this.busy = false; this.paint();
+      await this.pullPhotos();
+    } catch (e) { this.err = cloudErr(e && e.message); }
+    this.busy = false; this.paint();
+    if (this.again) { this.again = false; this.soon(1500); }
+  },
+  paint() { const el = $('#cloudst'); if (el) el.innerHTML = cloudStatus(); },
+  async syncSettings() {
+    const path = fsBase() + '/users/' + this.st.uid + '/meta/settings';
+    const d = await this.fs('GET', path);
+    let remote = null;
+    if (d && d.fields && d.fields.j) { try { remote = { j: JSON.parse(d.fields.j.stringValue), upd: +d.fields.upd.integerValue || 0 }; } catch (e) {} }
+    const lu = S.settings.upd || 0;
+    let push = false;
+    if (this.st.first) { if (remote) applySettings(mergeSettings(S.settings, remote.j)); push = true; }
+    else if (remote && remote.upd > lu) { applySettings(Object.assign(remote.j, { upd: remote.upd })); this.st.sdirty = false; render(); }
+    else if (this.st.sdirty || !remote) push = true;
+    if (push) {
+      const upd = Math.max(Date.now(), lu + 1);
+      S.settings.upd = upd; rawSaveSettings();
+      await this.commit([{ update: { name: path, fields: { j: { stringValue: JSON.stringify(S.settings) }, upd: { integerValue: String(upd) } } } }]);
+      this.st.sdirty = false; this.save();
+      if (this.st.first) render();
+    }
+  },
+  async pull() {
+    const parent = fsBase() + '/users/' + this.st.uid;
+    let n = 0;
+    for (let g = 0; g < 500; g++) {
+      const q = { from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: 'srv' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit: 300 };
+      if (this.st.cur) q.startAt = { values: [{ timestampValue: this.st.cur.ts }, { referenceValue: this.st.cur.name }], before: false };
+      const res = await this.fs('POST', parent + ':runQuery', { structuredQuery: q });
+      const docs = (res || []).filter((r) => r.document).map((r) => r.document);
+      if (!docs.length) break;
+      n += await this.apply(docs);
+      const last = docs[docs.length - 1];
+      this.st.cur = { ts: last.fields.srv.timestampValue, name: last.name }; this.save();
+      if (docs.length < 300) break;
+    }
+    return n;
+  },
+  async apply(docs) {
+    const byId = new Map(S.entries.map((e) => [e.id, e])), put = [], del = [];
+    for (const d of docs) {
+      const f = d.fields || {}, id = d.name.split('/').pop(), upd = +((f.upd || {}).integerValue || 0), local = byId.get(id);
+      if (local && (local.upd || 0) >= upd) continue;
+      this.dset.delete(id);
+      if (f.del && f.del.booleanValue) { if (local) del.push(id); continue; }
+      let x;
+      try { x = JSON.parse(f.j.stringValue); } catch (e) { continue; }
+      const pids = Array.isArray(x.pics) ? x.pics : [];
+      delete x.pics;
+      const have = new Map(local ? picsOf(local).filter((p) => p.pid).map((p) => [p.pid, p]) : []);
+      const list = pids.map((p) => have.get(p) || { pid: p, photo: null, thumb: null });
+      x.id = id; x.upd = upd; x.cp = pids.slice(); setPics(x, list);
+      if (list.some((p) => !p.photo)) x.pend = 1;
+      put.push(x);
+    }
+    if (put.length) await DB.rawPutMany(put);
+    if (del.length) await DB.rawDelMany(del);
+    if (put.length || del.length) {
+      const gone = new Set(del.concat(put.map((e) => e.id)));
+      S.entries = S.entries.filter((e) => !gone.has(e.id)).concat(put);
+      gone.forEach(dropUrl);
+      this.save();
+    }
+    return put.length + del.length;
+  },
+  async push() {
+    if (!this.dset.size) return;
+    const byId = new Map(S.entries.map((e) => [e.id, e])), ids = [...this.dset], touched = new Set();
+    let batch = [], wait = [], size = 0;
+    const flush = async () => {
+      if (!batch.length) return;
+      await this.commit(batch);
+      for (const w of wait) { w.p.pid = w.pid; setPics(w.e, w.pics); touched.add(w.e); }
+      batch = []; wait = []; size = 0;
+    };
+    for (const id of ids) {
+      const e = byId.get(id);
+      if (!e || e.src === 'auto') continue;
+      const pics = picsOf(e);
+      for (const p of pics) {
+        if (p.pid || !p.photo) continue;
+        const pid = 'p' + uid() + Math.random().toString(36).slice(2, 7), b = await b64(p.photo), t = p.thumb ? await b64(p.thumb) : b;
+        batch.push({ update: { name: fsName('photos', pid), fields: { b: { bytesValue: b }, t: { bytesValue: t }, m: { stringValue: p.photo.type || 'image/webp' }, e: { stringValue: id } } } });
+        wait.push({ p, pid, e, pics });
+        size += b.length + t.length;
+        if (size > 2500000 || batch.length >= 25) await flush();
+      }
+    }
+    await flush();
+    if (touched.size) await DB.rawPutMany([...touched]);
+    const writes = [], sent = [], tr = [{ fieldPath: 'srv', setToServerValue: 'REQUEST_TIME' }];
+    for (const id of ids) {
+      const e = byId.get(id);
+      if (e && e.src === 'auto') { this.dset.delete(id); continue; }
+      if (e) {
+        const pics = picsOf(e);
+        if (pics.some((p) => p.photo && !p.pid)) continue;
+        const pids = pics.map((p) => p.pid).filter(Boolean);
+        writes.push({ update: { name: fsName('entries', id), fields: { j: { stringValue: JSON.stringify(cloudJson(e, pids)) }, upd: { integerValue: String(e.upd || 1) }, del: { booleanValue: false } } }, updateTransforms: tr });
+        for (const old of e.cp || []) if (!pids.includes(old)) writes.push({ delete: fsName('photos', old) });
+        sent.push({ id, e, upd: e.upd, pids });
+      } else {
+        writes.push({ update: { name: fsName('entries', id), fields: { j: { stringValue: '' }, upd: { integerValue: String(Date.now()) }, del: { booleanValue: true } } }, updateTransforms: tr });
+        for (const old of (this.st.gp || {})[id] || []) writes.push({ delete: fsName('photos', old) });
+        sent.push({ id, gone: true });
+      }
+    }
+    for (let i = 0; i < writes.length; i += 400) await this.commit(writes.slice(i, i + 400));
+    const cpFix = [];
+    for (const s of sent) {
+      if (s.gone) { this.dset.delete(s.id); if (this.st.gp) delete this.st.gp[s.id]; continue; }
+      if (s.e.upd === s.upd) this.dset.delete(s.id);
+      s.e.cp = s.pids; cpFix.push(s.e);
+    }
+    if (cpFix.length) await DB.rawPutMany(cpFix);
+    this.save();
+  },
+  async pullPhotos() {
+    const need = [];
+    for (const e of S.entries) if (e.pend) for (const p of picsOf(e)) if (p.pid && !p.photo) need.push(p.pid);
+    if (!need.length) return;
+    for (let i = 0; i < need.length; i += 8) {
+      const res = await this.fs('POST', fsBase() + ':batchGet', { documents: need.slice(i, i + 8).map((p) => fsName('photos', p)) });
+      const got = new Map(), missing = new Set();
+      for (const r of res || []) {
+        if (r.found) { const f = r.found.fields || {}, m = (f.m || {}).stringValue; if (f.b) got.set(r.found.name.split('/').pop(), { photo: unb64(f.b.bytesValue, m), thumb: unb64((f.t || f.b).bytesValue, m) }); }
+        else if (r.missing) missing.add(r.missing.split('/').pop());
+      }
+      const fix = [];
+      for (const e of S.entries) {
+        if (!e.pend) continue;
+        const pics = picsOf(e);
+        if (!pics.some((p) => got.has(p.pid) || missing.has(p.pid))) continue;
+        const list = pics.filter((p) => !missing.has(p.pid)).map((p) => !p.photo && got.has(p.pid) ? Object.assign({ pid: p.pid }, got.get(p.pid)) : p);
+        setPics(e, list);
+        if (!list.some((p) => !p.photo)) delete e.pend;
+        dropUrl(e.id); fix.push(e);
+      }
+      if (fix.length) await DB.rawPutMany(fix);
+      this.paint();
+      clearTimeout(this.rt); this.rt = setTimeout(() => { if (!S.sheetOpen) render(); syncWidget(); }, 700);
+    }
+  }
+};
+Cloud.dset = new Set(Cloud.st.dirty || []);
+function cloudStatus() {
+  if (Cloud.busy) return '<span class="acc">Đang đồng bộ…</span>';
+  if (Cloud.err) return '<span style="color:var(--danger)">' + esc(Cloud.err) + '</span>';
+  const last = Cloud.st.last ? new Date(Cloud.st.last) : null, pend = Cloud.dset.size, ph = S.entries.filter((e) => e.pend).length;
+  return (last ? 'Đã đồng bộ lúc ' + hhmm(last) + (dkey(last) === dkey(new Date()) ? ' hôm nay' : ' ngày ' + shortDate(dkey(last))) : 'Chưa đồng bộ lần nào')
+    + (pend ? ' · ' + pend + ' thay đổi chờ gửi' : '') + (ph ? ' · đang tải ảnh của ' + ph + ' khoản' : '');
+}
+const hasGoogle = () => !!(AND && typeof AND.googleSignIn === 'function' && FB.webClientId);
+function cloudCard() {
+  if (!Cloud.ready()) return '';
+  if (!Cloud.on()) return '<section class="glass card"><h2 class="sec">Tài khoản & đồng bộ</h2><p class="note">Đăng nhập để dữ liệu (cả ảnh) được lưu vào tài khoản của bạn. Đổi điện thoại chỉ cần đăng nhập lại là có đủ; dùng nhiều máy thì các máy tự đồng bộ với nhau.</p>'
+    + (hasGoogle() ? '<button class="btn" data-act="glogin">' + svg(CI.users, 20) + 'Đăng nhập bằng Google</button>' : '')
+    + '<button class="btn' + (hasGoogle() ? ' ghost' : '') + '" data-act="elogin">' + svg(IC.mail, 20) + 'Đăng nhập bằng email</button></section>';
+  const who = Cloud.st.name || Cloud.st.email || 'Tài khoản';
+  return '<section class="glass card"><h2 class="sec">Tài khoản & đồng bộ</h2><div class="row" style="justify-content:flex-start;gap:12px">' + avatar(who) + '<div class="col" style="min-width:0;gap:0"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(who) + '</b><span class="lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (Cloud.st.name ? esc(Cloud.st.email) : 'Tài khoản email') + '</span></div></div>'
+    + '<p class="note" id="cloudst">' + cloudStatus() + '</p>'
+    + '<div class="twin"><button class="btn ghost" data-act="csync">Đồng bộ ngay</button><button class="btn ghost" data-act="clogout">Đăng xuất</button></div></section>';
+}
+function openLogin(anim) {
+  const d = S.ldraft || (S.ldraft = { mode: 'in', email: '', pw: '' }), up = d.mode === 'up';
+  openSheet('<h2>' + (up ? 'Tạo tài khoản' : 'Đăng nhập') + '</h2>'
+    + segHtml('lmode', [['in', 'Đăng nhập'], ['up', 'Tạo tài khoản']], d.mode, 'seg2') + '<div style="height:14px"></div>'
+    + '<label class="field"><span>Email</span><input class="inp" id="f-lemail" type="email" inputmode="email" autocomplete="email" placeholder="Ví dụ: ten@gmail.com" value="' + esc(d.email) + '"></label>'
+    + '<label class="field"><span>Mật khẩu' + (up ? ' (ít nhất 6 ký tự)' : '') + '</span><input class="inp" id="f-lpw" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" value="' + esc(d.pw) + '"></label>'
+    + '<button class="btn" data-act="lgo">' + (up ? 'Tạo tài khoản' : 'Đăng nhập') + '</button>'
+    + (up ? '<p class="note" style="margin-top:10px">Dùng chính địa chỉ Gmail của bạn cũng được. Mật khẩu này là mật khẩu riêng cho My Wallet, không phải mật khẩu Gmail.</p>' : '<button class="btn ghost" data-act="lforgot" style="margin-top:6px">Quên mật khẩu?</button><p class="note" style="margin-top:6px">Lần đầu dùng thì chọn “Tạo tài khoản”.</p>'), anim || 'u');
+}
+async function doLogin(btn) {
+  const d = S.ldraft, email = (d.email || '').trim();
+  if (!email || !d.pw) { toast(!email ? 'Nhập email nhé' : 'Nhập mật khẩu nhé'); return; }
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Đang đăng nhập…';
+  try {
+    const j = await Cloud.auth(d.mode === 'up' ? 'signUp' : 'signInWithPassword', { email, password: d.pw });
+    S.ldraft = null; closeSheet();
+    toast('Đã đăng nhập ' + email + ', đang đồng bộ…');
+    await Cloud.login(j);
+    if (!Cloud.err) toast('Đã đồng bộ xong với tài khoản ' + email);
+  } catch (e) { btn.disabled = false; btn.textContent = d.mode === 'up' ? 'Tạo tài khoản' : 'Đăng nhập'; toast(cloudErr(e.message)); }
+}
+async function forgotPw() {
+  const email = ((S.ldraft || {}).email || '').trim();
+  if (!email) { toast('Nhập email trước, rồi bấm Quên mật khẩu'); const x = $('#f-lemail'); if (x) x.focus(); return; }
+  try { await Cloud.auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }); toast('Đã gửi thư đặt lại mật khẩu tới ' + email); }
+  catch (e) { toast(cloudErr(e.message)); }
+}
+function googleLogin() {
+  if (!hasGoogle()) return;
+  toast('Đang mở đăng nhập Google…');
+  window.onGoogleToken = async (tok, err) => {
+    if (!tok) { toast(/cancel/i.test(err || '') ? 'Đã huỷ đăng nhập' : 'Không đăng nhập được Google. ' + (err || '')); return; }
+    try {
+      const j = await Cloud.auth('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(tok) + '&providerId=google.com', requestUri: 'http://localhost', returnIdpCredential: true });
+      toast('Đã đăng nhập ' + (j.email || '') + ', đang đồng bộ…');
+      await Cloud.login(j);
+      if (!Cloud.err) toast('Đã đồng bộ xong với tài khoản ' + (j.email || ''));
+    } catch (e) { toast(cloudErr(e.message)); }
+  };
+  try { AND.googleSignIn(FB.webClientId); } catch (e) { toast('Bản app này chưa hỗ trợ đăng nhập Google, hãy cập nhật APK'); }
+}
+async function cloudLogout(btn) {
+  if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Bấm lần nữa để đăng xuất'; return; }
+  if (Cloud.dset.size) { btn.textContent = 'Đang gửi nốt thay đổi…'; await Cloud.sync(); if (Cloud.dset.size && !confirmLeave(btn)) return; }
+  Cloud.logout(); render();
+  toast('Đã đăng xuất. Dữ liệu trên máy này vẫn giữ nguyên');
+}
+function confirmLeave(btn) {
+  if (btn.dataset.armed === '2') return true;
+  btn.dataset.armed = '2'; btn.textContent = 'Còn ' + Cloud.dset.size + ' thay đổi chưa gửi được. Bấm lần nữa để vẫn đăng xuất';
+  return false;
 }
 
 /* ================= toast & lightbox ================= */
@@ -1997,7 +2347,7 @@ document.addEventListener('click', (ev) => {
     case 'rmphoto': S.draft.pics.splice(S.draft.sel || 0, 1); S.draft.sel = Math.max(0, (S.draft.sel || 0) - 1); renderEntry(); break;
     case 'psel': S.draft.sel = +b.dataset.i; renderEntry(); break;
     case 'pcover': { const d = S.draft, x = d.pics.splice(d.sel, 1)[0]; d.pics.unshift(x); d.sel = 0; renderEntry(); toast('Đã đặt làm ảnh bìa'); break; }
-    case 'zoom': { const d = S.draft; if (!d || !d.pics.length) break; const urls = d.pics.map((x) => URL.createObjectURL(x.photo)); zoom(urls, d.sel || 0, () => urls.forEach((u) => URL.revokeObjectURL(u))); break; }
+    case 'zoom': { const d = S.draft, ok = d ? d.pics.filter((x) => x.photo) : []; if (!ok.length) break; const urls = ok.map((x) => URL.createObjectURL(x.photo)); zoom(urls, Math.max(0, ok.indexOf(d.pics[d.sel || 0])), () => urls.forEach((u) => URL.revokeObjectURL(u))); break; }
     case 'close': closeSheet(); break;
     case 'day': openDay(b.dataset.day); break;
     case 'edit': { const e = S.entries.find((x) => x.id === b.dataset.id); if (e && e.src === 'auto') openWallet(e.wallet); else if (e) openEntry(e); break; }
@@ -2081,6 +2431,13 @@ document.addEventListener('click', (ev) => {
     case 'psave': renamePerson(); break;
     case 'pdel': deletePerson(b); break;
     case 'adjsave': saveAdjust(); break;
+    case 'glogin': googleLogin(); break;
+    case 'elogin': S.ldraft = null; openLogin(); break;
+    case 'lmode': S.ldraft.mode = b.dataset.v; openLogin('l'); break;
+    case 'lgo': doLogin(b); break;
+    case 'lforgot': forgotPw(); break;
+    case 'csync': Cloud.sync(); break;
+    case 'clogout': cloudLogout(b); break;
     case 'whoq': { const x = $('#f-who'); if (x) x.value = b.dataset.v; S.draft.who = b.dataset.v; break; }
     case 'exclt': S.draft.excl = !S.draft.excl; b.querySelector('.switch').classList.toggle('on', S.draft.excl); break;
     case 'mlimport': $('#f-import').click(); break;
@@ -2117,6 +2474,8 @@ document.addEventListener('input', (ev) => {
   const t = ev.target, id = t.id;
   if (AMT[id]) { setAmount(digits(t.value), id); if (id === 'f-adj') adjDiff(); else if (id === 'f-samt') saveEst(); else if (id === 'f-qamt') settleSum(); }
   else if (id === 'f-wname' && S.wdraft) S.wdraft.name = t.value;
+  else if (id === 'f-lemail' && S.ldraft) S.ldraft.email = t.value;
+  else if (id === 'f-lpw' && S.ldraft) S.ldraft.pw = t.value;
   else if (id === 'f-wrate' && S.wdraft) S.wdraft.rate = t.value;
   else if (id === 'f-wsince' && S.wdraft) S.wdraft.since = t.value;
   else if (id === 'f-rrate' && S.rdraft) S.rdraft.rate = t.value;
@@ -2183,4 +2542,8 @@ window.addEventListener('resize', () => updateTabs());
     else { const c = $('#clk'); if (c) c.textContent = hhmm(new Date()); }
   }, 30000);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (Cloud.on()) Cloud.sync();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Cloud.on() && Date.now() - (Cloud.st.last || 0) > 30000) Cloud.sync(); });
+  window.addEventListener('online', () => Cloud.soon(1500));
+  setInterval(() => { if (document.visibilityState === 'visible' && Cloud.on()) Cloud.sync(); }, 180000);
 })();

@@ -12,6 +12,7 @@ import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
@@ -32,7 +33,19 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -373,5 +386,53 @@ public class MainActivity extends Activity {
         public void retry() {
             runOnUiThread(() -> web.loadUrl(HOME));
         }
+
+        @JavascriptInterface
+        public void googleSignIn(String webClientId) {
+            runOnUiThread(() -> startGoogleSignIn(webClientId));
+        }
+    }
+
+    // Google blocks its sign-in page inside WebViews, so the app asks Android's
+    // Credential Manager for a Google ID token and hands it to the page.
+    private void startGoogleSignIn(String webClientId) {
+        try {
+            GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(webClientId).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
+            CredentialManager.create(this).getCredentialAsync(this, request, new CancellationSignal(),
+                    ContextCompat.getMainExecutor(this),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse result) {
+                            Credential c = result.getCredential();
+                            if (c instanceof CustomCredential
+                                    && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                try {
+                                    GoogleIdTokenCredential g = GoogleIdTokenCredential.createFrom(((CustomCredential) c).getData());
+                                    sendGoogleResult(g.getIdToken(), null);
+                                } catch (Exception e) {
+                                    sendGoogleResult(null, "Không đọc được tài khoản Google");
+                                }
+                            } else {
+                                sendGoogleResult(null, "Không nhận được tài khoản Google");
+                            }
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException e) {
+                            if (e instanceof GetCredentialCancellationException) sendGoogleResult(null, "cancel");
+                            else sendGoogleResult(null, e.getClass().getSimpleName() + ": " + e.getMessage());
+                        }
+                    });
+        } catch (Throwable t) {
+            sendGoogleResult(null, t.toString());
+        }
+    }
+
+    private void sendGoogleResult(String token, String error) {
+        String js = "window.onGoogleToken && window.onGoogleToken("
+                + (token == null ? "null" : JSONObject.quote(token)) + ","
+                + (error == null ? "null" : JSONObject.quote(error)) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
     }
 }
