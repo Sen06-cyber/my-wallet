@@ -240,6 +240,9 @@ async function processPhoto(file) {
 const ymOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1);
 const monthEntries = (Y, M) => { const pre = Y + '-' + pad(M + 1); return S.entries.filter((e) => e.date.startsWith(pre)); };
 const sumOf = (list) => list.reduce((a, e) => a + e.amount, 0);
+const MAXPICS = 10;
+const picCount = (e) => (e.photo ? 1 : 0) + (Array.isArray(e.extra) ? e.extra.length : 0);
+const picsOf = (e) => (e.photo ? [{ photo: e.photo, thumb: e.thumb }] : []).concat(Array.isArray(e.extra) ? e.extra : []);
 function totals(list) {
   let chi = 0, thu = 0;
   for (const e of list) { if (e.excl) continue; const t = typeOf(e); if (t === 'chi') chi += e.amount; else if (t === 'thu') thu += e.amount; }
@@ -315,7 +318,7 @@ function byDay() {
   for (const d of m.values()) {
     d.items.sort(byTime);
     d.cover = d.items.find((e) => e.thumb) || null;
-    d.photos = d.items.filter((e) => e.thumb).length;
+    d.photos = d.items.reduce((a, e) => a + picCount(e), 0);
   }
   return m;
 }
@@ -383,7 +386,7 @@ function itemRow(e, i, withDate, ctx) {
     const A = accById(accId(e.wallet)), B = accById(accId(e.to));
     return '<button class="item" style="--i:' + (i || 0) + '" data-act="tedit" data-id="' + e.id + '"><span class="th" style="background:' + c.color + ';border-radius:50%">' + svg(CI.swap, 22) + '</span><span class="it-main"><span class="it-t">' + esc(e.note || 'Chuyển tiền') + '</span><span class="it-s">' + esc(A.name) + ' → ' + esc(B.name) + ' · ' + when + '</span></span>' + signed(e, ctx) + '</button>';
   }
-  const th = e.thumb ? '<span class="th" style="background-image:url(' + thumbUrl(e) + ')"></span>' : '<span class="th" style="background:' + c.color + ';border-radius:50%">' + svg(CI[c.icon] || CI.dots, 22) + '</span>';
+  const th = e.thumb ? '<span class="th" style="background-image:url(' + thumbUrl(e) + ')">' + (picCount(e) > 1 ? '<span class="thn">' + picCount(e) + '</span>' : '') + '</span>' : '<span class="th" style="background:' + c.color + ';border-radius:50%">' + svg(CI[c.icon] || CI.dots, 22) + '</span>';
   const wn = !ctx && wallets().length + savings().length > 1 ? ' · ' + esc(accById(accId(e.wallet)).name) : '';
   const sub = (e.excl ? '<span class="xtag">Không tính</span>' : e.src === 'auto' ? '<span class="xtag">Tự động</span>' : '') + c.name + (e.who ? ' · ' + esc(e.who) : '') + wn + ' · ' + when;
   return '<button class="item" style="--i:' + (i || 0) + '" data-act="edit" data-id="' + e.id + '">' + th + '<span class="it-main"><span class="it-t">' + esc(e.note || c.name) + '</span><span class="it-s">' + sub + '</span></span>' + signed(e, ctx) + '</button>';
@@ -498,8 +501,8 @@ function viewStats() {
 }
 
 function viewSettings() {
-  const photos = S.entries.filter((e) => e.photo).length;
-  const bytes = S.entries.reduce((a, e) => a + (e.photo ? e.photo.size : 0) + (e.thumb ? e.thumb.size : 0), 0);
+  const photos = S.entries.reduce((a, e) => a + picCount(e), 0);
+  const bytes = S.entries.reduce((a, e) => a + (e.photo ? e.photo.size : 0) + (e.thumb ? e.thumb.size : 0) + (e.extra || []).reduce((b, x) => b + (x.photo ? x.photo.size : 0) + (x.thumb ? x.thumb.size : 0), 0), 0);
   const standalone = window.matchMedia('(display-mode: standalone)').matches;
   const install = AND ? '<p class="note">Bạn đang dùng bản Android. Để thêm widget: giữ tay lên chỗ trống trên màn hình chính, chọn Widget rồi chọn My Wallet.</p>'
     : standalone ? '<p class="note">Ứng dụng đã được cài trên máy.</p>'
@@ -518,7 +521,7 @@ function viewSettings() {
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.6.1</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.7</p>';
 }
 
 function viewCats() {
@@ -1052,6 +1055,7 @@ function closeSheet(fromPop) {
   root.querySelector('.sheet').classList.remove('show');
   setTimeout(() => { if (!S.sheetOpen) root.innerHTML = ''; }, 280);
   if (S.draftUrl) { URL.revokeObjectURL(S.draftUrl); S.draftUrl = null; }
+  (S.draftUrls || []).forEach((u) => URL.revokeObjectURL(u)); S.draftUrls = [];
   S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.adraft = null; S.wdraft = null; S.sdraft = null; S.tdraft = null; S.qdraft = null; S.rdraft = null; S.afterSave = null;
   if (!fromPop && history.state && history.state.sheet) { S.skipPop = true; history.back(); }
 }
@@ -1083,16 +1087,22 @@ function openDay(key) {
 function openEntry(e, preset) {
   const now = new Date(), p = preset || {};
   const cat = e.cat || p.cat || lastCat(p.type || 'chi');
-  S.draft = { id: e.id || null, wallet: e.id ? accId(e.wallet) : accById(p.wallet) ? p.wallet : defWallet(), excl: !!e.excl, amount: e.amount || p.amount || 0, cat, note: e.note || '', who: e.who || p.who || '', date: e.date || S.pendingDate || dkey(now), time: e.time || hhmm(now), photo: e.photo || null, thumb: e.thumb || null, created: e.created || Date.now(), src: e.src };
+  S.draft = { id: e.id || null, wallet: e.id ? accId(e.wallet) : accById(p.wallet) ? p.wallet : defWallet(), excl: !!e.excl, amount: e.amount || p.amount || 0, cat, note: e.note || '', who: e.who || p.who || '', date: e.date || S.pendingDate || dkey(now), time: e.time || hhmm(now), pics: picsOf(e), sel: 0, created: e.created || Date.now(), src: e.src };
   renderEntry('u');
 }
 function renderEntry(anim) {
   const d = S.draft, c = catOf(d.cat), type = c.type, isNew = !d.id;
   if (S.draftUrl) { URL.revokeObjectURL(S.draftUrl); S.draftUrl = null; }
-  if (d.photo) S.draftUrl = URL.createObjectURL(d.photo);
-  const photo = d.photo
-    ? '<button class="preview" data-act="zoom" aria-label="Xem ảnh lớn"><img src="' + S.draftUrl + '" alt="Ảnh khoản này"></button><div class="chips" style="margin:10px 0 14px"><button class="chip" data-act="rephoto">' + svg(IC.cam, 16) + 'Chụp lại</button><button class="chip" data-act="repick">' + svg(IC.img, 16) + 'Ảnh khác</button><button class="chip" data-act="rmphoto">Bỏ ảnh</button></div>'
-    : '<div class="chips" style="margin-bottom:14px"><button class="chip" data-act="rephoto">' + svg(IC.cam, 16) + 'Chụp ảnh</button><button class="chip" data-act="repick">' + svg(IC.img, 16) + 'Chọn ảnh</button></div>';
+  (S.draftUrls || []).forEach((u) => URL.revokeObjectURL(u));
+  const pics = d.pics, n = pics.length, sel = d.sel = Math.min(d.sel || 0, Math.max(0, n - 1));
+  S.draftUrls = n > 1 ? pics.map((x) => URL.createObjectURL(x.thumb || x.photo)) : [];
+  if (n) S.draftUrl = URL.createObjectURL(pics[sel].photo);
+  const add = n >= MAXPICS ? '' : '<button class="chip" data-act="rephoto">' + svg(IC.cam, 16) + (n ? 'Chụp thêm' : 'Chụp ảnh') + '</button><button class="chip" data-act="repick">' + svg(IC.img, 16) + (n ? 'Chọn thêm' : 'Chọn ảnh') + '</button>';
+  const photo = n
+    ? '<button class="preview" data-act="zoom" aria-label="Xem ảnh lớn"><img src="' + S.draftUrl + '" alt="Ảnh khoản này">' + (n > 1 ? '<span class="pcount">' + (sel + 1) + ' / ' + n + '</span>' : '') + '</button>'
+      + (n > 1 ? '<div class="pstrip">' + pics.map((x, i) => '<button class="pth' + (i === sel ? ' on' : '') + '" data-act="psel" data-i="' + i + '" style="background-image:url(' + S.draftUrls[i] + ')" aria-label="Ảnh ' + (i + 1) + '">' + (i === 0 ? '<span>Bìa</span>' : '') + '</button>').join('') + '</div>' : '')
+      + '<div class="chips" style="margin:10px 0 14px">' + add + (sel > 0 ? '<button class="chip" data-act="pcover">Làm ảnh bìa</button>' : '') + '<button class="chip" data-act="rmphoto">' + (n > 1 ? 'Bỏ ảnh này' : 'Bỏ ảnh') + '</button></div>'
+    : '<div class="chips" style="margin-bottom:14px">' + add + '</div>';
   const recents = ((S.settings.recent || {})[type] || []).filter((id) => id !== d.cat && cats().map[id] && !cats().map[id].hidden).slice(0, 4);
   const lent = c.root.id === 'chovay' || c.root.id === 'thuno', sys = !!c.sys;
   const exclRow = '<button class="switchrow" data-act="exclt"' + (sys ? ' disabled' : '') + '><span><b>Không tính vào báo cáo</b><span class="lbl" style="display:block">Chỉ hiện trong Ghi chép, vẫn tính vào số dư. Không cộng vào tổng chi/thu, ngân sách, thống kê.</span></span><span class="switch' + (d.excl || sys ? ' on' : '') + '"><i></i></span></button>';
@@ -1128,7 +1138,8 @@ async function saveDraft() {
   if (!d.amount) { toast('Nhập số tiền trước nhé'); const a = $('#f-amt'); if (a) a.focus(); return; }
   if (!d.date) d.date = dkey(new Date());
   const c = catOf(d.cat);
-  const e = { id: d.id || uid(), wallet: accId(d.wallet), excl: (c.type !== 'vay' && !!d.excl) || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', photo: d.photo, thumb: d.thumb, created: d.created };
+  const e = { id: d.id || uid(), wallet: accId(d.wallet), excl: (c.type !== 'vay' && !!d.excl) || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', photo: d.pics.length ? d.pics[0].photo : null, thumb: d.pics.length ? d.pics[0].thumb : null, created: d.created };
+  if (d.pics.length > 1) e.extra = d.pics.slice(1, MAXPICS);
   try { await DB.put(e); } catch (err) { toast('Không lưu được: ' + (err && err.name === 'QuotaExceededError' ? 'máy hết dung lượng' : 'lỗi bộ nhớ')); return; }
   dropUrl(e.id);
   const i = S.entries.findIndex((x) => x.id === e.id);
@@ -1806,18 +1817,18 @@ function bulkCands() {
   const el = $('#bcands'), B = S.bulk;
   if (!el || !B) return;
   const i = B.cur, p = B.items[i], q = fold(B.q || '').trim(), qd = digits(B.q || '');
-  const free = S.entries.filter((e) => bulkFree(e) && !bulkTaken(e.id, i)).sort(byTime);
+  const free = S.entries.filter((e) => e.cat !== 'ck' && !catOf(e.cat).sys && picCount(e) < MAXPICS).sort(byTime);
   const row = (e, k) => itemRow(e, k, true).replace('data-act="edit"', 'data-act="bsel"' + (e.id === p.id ? ' style="background:var(--inputBg)"' : ''));
   let html;
   if (q) {
     const hit = free.filter((e) => fold(e.note || '').includes(q) || fold(catOf(e.cat).name).includes(q) || (qd && String(e.amount).includes(qd))).slice(0, 60);
-    html = hit.length ? hit.map(row).join('') : '<div class="empty">Không tìm thấy giao dịch nào chưa có ảnh.</div>';
+    html = hit.length ? hit.map(row).join('') : '<div class="empty">Không tìm thấy giao dịch nào.</div>';
   } else {
     const near = p.date ? free.filter((e) => Math.abs(dayDiff(pkey(e.date), pkey(p.date))) <= 3) : [];
     const same = near.filter((e) => e.date === p.date), around = near.filter((e) => e.date !== p.date);
     html = (same.length ? '<h3 class="sec" style="margin:8px 0 0">Cùng ngày ' + shortDate(p.date) + '</h3>' + same.map(row).join('') : '')
       + (around.length ? '<h3 class="sec" style="margin:12px 0 0">Gần ngày đó</h3>' + around.map(row).join('') : '')
-      + (!near.length ? '<h3 class="sec" style="margin:8px 0 0">Giao dịch gần đây chưa có ảnh</h3>' + (free.slice(0, 30).map(row).join('') || '<div class="empty">Mọi giao dịch đều đã có ảnh.</div>') : '');
+      + (!near.length ? '<h3 class="sec" style="margin:8px 0 0">Giao dịch gần đây</h3>' + (free.slice(0, 30).map(row).join('') || '<div class="empty">Chưa có giao dịch nào.</div>') : '');
   }
   el.innerHTML = html;
 }
@@ -1827,12 +1838,13 @@ async function applyBulk() {
   for (const p of todo) {
     const e = S.entries.find((x) => x.id === p.id);
     if (!e) continue;
-    e.photo = p.photo; e.thumb = p.thumb; dropUrl(e.id);
-    out.push(e);
+    if (!e.photo) { e.photo = p.photo; e.thumb = p.thumb; dropUrl(e.id); }
+    else if (picCount(e) < MAXPICS) e.extra = (Array.isArray(e.extra) ? e.extra : []).concat([{ photo: p.photo, thumb: p.thumb }]);
+    if (!out.includes(e)) out.push(e);
   }
   await DB.putMany(out);
   bulkFree2(); closeSheet(); render(); syncWidget();
-  toast('Đã gắn ' + out.length + ' ảnh vào giao dịch');
+  toast('Đã gắn ' + todo.length + ' ảnh vào ' + out.length + ' giao dịch');
 }
 
 /* ================= android widget ================= */
@@ -1868,7 +1880,11 @@ const toDataUrl = (b) => new Promise((res) => { const fr = new FileReader(); fr.
 async function backup() {
   toast('Đang tạo file sao lưu…');
   const out = { app: 'sakura-chitieu', v: 2, at: new Date().toISOString(), settings: S.settings, entries: [] };
-  for (const e of S.entries) out.entries.push(Object.assign({}, e, { photo: e.photo ? await toDataUrl(e.photo) : null, thumb: e.thumb ? await toDataUrl(e.thumb) : null }));
+  for (const e of S.entries) {
+    const x = Object.assign({}, e, { photo: e.photo ? await toDataUrl(e.photo) : null, thumb: e.thumb ? await toDataUrl(e.thumb) : null });
+    if (Array.isArray(e.extra) && e.extra.length) { x.extra = []; for (const p of e.extra) x.extra.push({ photo: p.photo ? await toDataUrl(p.photo) : null, thumb: p.thumb ? await toDataUrl(p.thumb) : null }); }
+    out.entries.push(x);
+  }
   const name = 'my-wallet-sao-luu-' + dkey(new Date()) + '.json';
   if (AND) { const ok = AND.saveText(name, JSON.stringify(out)); toast(ok ? 'Đã lưu ' + name + ' vào mục Tải xuống' : 'Không lưu được file sao lưu'); return; }
   const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
@@ -1886,6 +1902,7 @@ async function restore(file) {
     const blob = async (u) => u ? await (await fetch(u)).blob() : null;
     for (const e of data.entries) {
       const x = { id: e.id || uid(), wallet: e.wallet, to: e.to, excl: !!e.excl, src: e.src, date: e.date, time: e.time || '12:00', amount: +e.amount || 0, cat: e.cat || 'khac', type: e.type, note: e.note || '', who: e.who || '', photo: await blob(e.photo), thumb: await blob(e.thumb), created: e.created || Date.now() };
+      if (Array.isArray(e.extra) && e.extra.length) { x.extra = []; for (const p of e.extra.slice(0, MAXPICS - 1)) { const ph = await blob(p.photo); if (ph) x.extra.push({ photo: ph, thumb: (await blob(p.thumb)) || ph }); } }
       await DB.put(x); dropUrl(x.id);
     }
     const s = data.settings || {};
@@ -1915,29 +1932,44 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(S.toastT); S.toastT = setTimeout(() => t.classList.remove('show'), 2600);
 }
-function zoom(url) {
-  const b = document.createElement('button');
-  b.className = 'lightbox'; b.setAttribute('aria-label', 'Đóng ảnh');
-  b.innerHTML = '<img src="' + url + '" alt="">';
-  b.onclick = () => b.remove();
+function zoom(urls, start, onClose) {
+  if (!Array.isArray(urls)) urls = [urls];
+  let i = Math.min(start || 0, urls.length - 1), sx = null, moved = false;
+  const b = document.createElement('div');
+  b.className = 'lightbox'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Xem ảnh, chạm để đóng');
+  b.innerHTML = '<img alt="">' + (urls.length > 1 ? '<span class="lbn"></span><button class="lbp" aria-label="Ảnh trước">' + svg(IC.left, 26, 2.2) + '</button><button class="lbx" aria-label="Ảnh sau">' + svg(IC.right, 26, 2.2) + '</button>' : '');
+  const img = b.querySelector('img'), lbn = b.querySelector('.lbn');
+  const show = () => { img.src = urls[i]; if (lbn) lbn.textContent = (i + 1) + ' / ' + urls.length; };
+  const go = (d) => { i = (i + d + urls.length) % urls.length; show(); };
+  const close = () => { b.remove(); if (onClose) onClose(); };
+  b.addEventListener('touchstart', (ev) => { sx = ev.touches[0].clientX; moved = false; }, { passive: true });
+  b.addEventListener('touchmove', (ev) => { if (sx !== null && Math.abs(ev.touches[0].clientX - sx) > 12) moved = true; }, { passive: true });
+  b.addEventListener('touchend', (ev) => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null; if (urls.length > 1 && Math.abs(dx) > 45) go(dx < 0 ? 1 : -1); });
+  b.onclick = (ev) => { if (moved) { moved = false; return; } if (ev.target.closest('.lbp')) return go(-1); if (ev.target.closest('.lbx')) return go(1); close(); };
+  show();
   document.body.appendChild(b);
 }
 
 /* ================= events ================= */
 async function onPhoto(input) {
-  const f = input.files && input.files[0];
+  const fs = [...(input.files || [])];
   input.value = '';
-  if (f) handlePhoto(f);
+  if (fs.length) handlePhotos(fs);
 }
-async function handlePhoto(f) {
-  toast('Đang xử lý ảnh…');
-  try {
-    const r = await processPhoto(f);
-    if (S.draft) { S.draft.photo = r.photo; S.draft.thumb = r.thumb; renderEntry(); }
-    else openEntry({ photo: r.photo, thumb: r.thumb });
-    $('#toast').classList.remove('show');
-    setTimeout(() => { const a = $('#f-amt'); if (a && !S.draft.amount) a.focus(); }, 350);
-  } catch (err) { toast('Không đọc được ảnh này'); }
+const handlePhoto = (f) => handlePhotos([f]);
+async function handlePhotos(files) {
+  const out = [], room = S.draft ? MAXPICS - S.draft.pics.length : MAXPICS, list = files.slice(0, Math.max(0, room));
+  if (!list.length) { toast('Mỗi khoản tối đa ' + MAXPICS + ' ảnh'); return; }
+  for (let k = 0; k < list.length; k++) {
+    toast(list.length > 1 ? 'Đang xử lý ảnh ' + (k + 1) + '/' + list.length + '…' : 'Đang xử lý ảnh…');
+    try { out.push(await processPhoto(list[k])); } catch (err) {}
+  }
+  if (!out.length) { toast('Không đọc được ảnh này'); return; }
+  if (S.draft) { S.draft.sel = S.draft.pics.length; S.draft.pics.push(...out); renderEntry(); }
+  else openEntry({ photo: out[0].photo, thumb: out[0].thumb, extra: out.slice(1) });
+  if (files.length > list.length || out.length < list.length) toast(files.length > list.length ? 'Mỗi khoản tối đa ' + MAXPICS + ' ảnh, đã thêm ' + out.length + ' ảnh' : 'Có ' + (list.length - out.length) + ' ảnh không đọc được');
+  else $('#toast').classList.remove('show');
+  setTimeout(() => { const a = $('#f-amt'); if (a && S.draft && !S.draft.amount) a.focus(); }, 350);
 }
 $('#f-cam').addEventListener('change', (e) => onPhoto(e.target));
 $('#f-pick').addEventListener('change', (e) => onPhoto(e.target));
@@ -1962,8 +1994,10 @@ document.addEventListener('click', (ev) => {
     case 'noimg': openEntry({}); setTimeout(() => { const x = $('#f-amt'); if (x) x.focus(); }, 340); break;
     case 'rephoto': $('#f-cam').click(); break;
     case 'repick': $('#f-pick').click(); break;
-    case 'rmphoto': S.draft.photo = null; S.draft.thumb = null; renderEntry(); break;
-    case 'zoom': if (S.draftUrl) zoom(S.draftUrl); break;
+    case 'rmphoto': S.draft.pics.splice(S.draft.sel || 0, 1); S.draft.sel = Math.max(0, (S.draft.sel || 0) - 1); renderEntry(); break;
+    case 'psel': S.draft.sel = +b.dataset.i; renderEntry(); break;
+    case 'pcover': { const d = S.draft, x = d.pics.splice(d.sel, 1)[0]; d.pics.unshift(x); d.sel = 0; renderEntry(); toast('Đã đặt làm ảnh bìa'); break; }
+    case 'zoom': { const d = S.draft; if (!d || !d.pics.length) break; const urls = d.pics.map((x) => URL.createObjectURL(x.photo)); zoom(urls, d.sel || 0, () => urls.forEach((u) => URL.revokeObjectURL(u))); break; }
     case 'close': closeSheet(); break;
     case 'day': openDay(b.dataset.day); break;
     case 'edit': { const e = S.entries.find((x) => x.id === b.dataset.id); if (e && e.src === 'auto') openWallet(e.wallet); else if (e) openEntry(e); break; }
