@@ -229,3 +229,7 @@ h1{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:28px;font-wei
 .wcard b{font-size:14px;white-space:nowrap}
 .wcard .lbl{white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 .wcard.add{color:var(--acc);font-weight:600;font-size:13px;padding:6px 14px;border-style:dashed;gap:4px}
+/* ---------- v2.5: bulk photos ---------- */
+.bigph{display:block;width:100%;border:0;padding:0;background:var(--inputBg);border-radius:16px;overflow:hidden}
+.bigph img{display:block;width:100%;max-height:240px;object-fit:contain}
+.btn[disabled]{opacity:.5;pointer-events:none}

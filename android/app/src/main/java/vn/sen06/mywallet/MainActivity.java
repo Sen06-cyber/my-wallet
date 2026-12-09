@@ -209,13 +209,19 @@ public class MainActivity extends Activity {
                 launchCamera(REQ_INPUT_CAMERA);
                 return true;
             }
+            boolean multi = p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
             Intent i;
             if (image && Build.VERSION.SDK_INT >= 33) {
                 i = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                if (multi) {
+                    int max = Math.min(100, MediaStore.getPickImagesMaxLimit());
+                    if (max > 1) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, max);
+                }
             } else {
                 i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType(image ? "image/*" : "*/*");
+                if (multi) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             }
             startActivityForResult(i, REQ_PICK);
         } catch (Exception e) {
@@ -251,7 +257,9 @@ public class MainActivity extends Activity {
                     out = new Uri[]{camUri};
                 } else if (data != null) {
                     if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
-                        out = new Uri[]{data.getClipData().getItemAt(0).getUri()};
+                        int n = data.getClipData().getItemCount();
+                        out = new Uri[n];
+                        for (int k = 0; k < n; k++) out[k] = data.getClipData().getItemAt(k).getUri();
                     } else if (data.getData() != null) {
                         out = new Uri[]{data.getData()};
                     }

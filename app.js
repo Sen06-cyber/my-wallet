@@ -164,7 +164,7 @@ function cats() {
 const catOf = (id) => cats().map[id] || cats().map.khac;
 const typeOf = (e) => catOf(e.cat).type;
 const flowOf = (e) => { const c = catOf(e.cat); return c.type === 'chi' ? -1 : c.type === 'thu' ? 1 : (c.flow || c.root.flow || -1); };
-const catIcon = (c, cls) => '<span class="ci' + (cls ? ' ' + cls : '') + '" style="background:' + c.color + '">' + svg(CI[c.icon] || CI.dots, cls === 'sm' ? 16 : cls === 'lg' ? 23 : 20) + '</span>';
+const catIcon = (c, cls) => '<span class="ci' + (cls ? ' ' + cls : '') + '" style="background:' + c.color + '">' + svg(CI[c.icon] || CI.dots, cls === 'xs' ? 13 : cls === 'sm' ? 16 : cls === 'lg' ? 23 : 20) + '</span>';
 function catTree(type, showHidden) {
   const { list } = cats();
   const byName = (a, b) => (a.ord || 0) - (b.ord || 0) || a.name.localeCompare(b.name, 'vi');
@@ -513,10 +513,12 @@ function viewSettings() {
     + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. Mọi thứ chỉ lưu trên máy này, không gửi đi đâu.</p>'
     + '<button class="btn ghost" data-act="backup">Sao lưu ra file</button><button class="btn ghost" data-act="restore">Khôi phục từ file</button>'
     + '<button class="btn ghost" data-act="mlimport">Nhập từ Money Lover (file CSV)</button>'
+    + '<button class="btn ghost" data-act="bulk">' + svg(IC.img, 18) + 'Gắn ảnh vào giao dịch</button>'
+    + '<p class="note">Chọn nhiều ảnh trong máy một lúc (ví dụ ảnh hoá đơn, ảnh chụp màn hình chuyển khoản), app ghép từng ảnh với giao dịch cùng ngày.</p>'
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.4</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.5</p>';
 }
 
 function viewCats() {
@@ -1545,6 +1547,7 @@ function renderImport(anim) {
     + (unmatched ? '<div class="field"><span>' + unmatched + ' nhóm chưa có trong My Wallet</span>' + segHtml('impmode', [['new', 'Tạo nhóm mới'], ['other', 'Đưa vào nhóm Khác']], imp.mode, 'seg2') + '</div>' : '')
     + '<div class="field"><span>Ghép nhóm (bấm để đổi)</span><div>' + rows + '</div></div>'
     + '<p class="note" style="margin-bottom:12px">Đã nhận cột: ngày ' + colName('date') + ', số tiền ' + colName('amount') + ', nhóm ' + colName('cat') + ', ghi chú ' + colName('note') + '.</p>'
+    + '<p class="note" style="margin-bottom:12px">File của Money Lover không chứa ảnh. Nhập xong, vào Cài đặt → <b>Gắn ảnh vào giao dịch</b> để thêm ảnh từ máy.</p>'
     + '<button class="btn" data-act="impgo">Nhập ' + (imp.recs.length - dups) + ' giao dịch</button>', anim);
 }
 async function doImport(btn) {
@@ -1596,6 +1599,129 @@ async function undoImport(btn) {
   if (keep.length) { S.settings.wallets = keep; saveSettings(); }
   render(); syncWidget();
   toast('Đã xoá ' + ids.length + ' giao dịch nhập từ Money Lover');
+}
+
+/* ================= bulk attach photos ================= */
+function exifDate(v, t) {
+  const le = v.getUint16(t) === 0x4949, u16 = (p) => v.getUint16(p, le), u32 = (p) => v.getUint32(p, le);
+  const str = (p) => { let s = ''; for (let i = 0; i < 19; i++) { const c = v.getUint8(p + i); if (!c) break; s += String.fromCharCode(c); } return s; };
+  const ifd = (p) => { const out = {}, n = u16(t + p); for (let i = 0; i < n && i < 300; i++) { const e = t + p + 2 + i * 12; out[u16(e)] = e; } return out; };
+  const t0 = ifd(u32(t + 4));
+  let raw = '';
+  if (t0[0x8769]) { const ex = ifd(u32(t0[0x8769] + 8)), e = ex[0x9003] || ex[0x9004]; if (e) raw = str(t + u32(e + 8)); }
+  if (!raw && t0[0x0132]) raw = str(t + u32(t0[0x0132] + 8));
+  const m = raw.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);
+  return m && +m[1] > 1990 ? { date: m[1] + '-' + m[2] + '-' + m[3], time: m[4] + ':' + m[5] } : null;
+}
+async function photoDate(f) {
+  try {
+    const v = new DataView(await f.slice(0, 262144).arrayBuffer());
+    if (v.getUint16(0) === 0xFFD8) {
+      for (let o = 2; o + 10 < v.byteLength;) {
+        const m = v.getUint16(o), len = v.getUint16(o + 2);
+        if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { const d = exifDate(v, o + 10); if (d) return d; break; }
+        if ((m & 0xFF00) !== 0xFF00 || m === 0xFFDA) break;
+        o += 2 + len;
+      }
+    }
+  } catch (e) {}
+  const n = String(f.name || '').match(/(20\d\d)[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])[-_ T.]?([01]\d|2[0-3])[-_.:]?([0-5]\d)/);
+  if (n) return { date: n[1] + '-' + n[2] + '-' + n[3], time: n[4] + ':' + n[5] };
+  if (f.lastModified && Date.now() - f.lastModified > 600000) { const d = new Date(f.lastModified); return { date: dkey(d), time: hhmm(d) }; }
+  return null;
+}
+const bulkFree = (e) => !e.photo && e.cat !== 'ck' && !catOf(e.cat).sys;
+const bulkTaken = (id, i) => S.bulk.items.some((p, j) => j !== i && p.id === id);
+const minsOf = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+function bulkAuto() {
+  S.bulk.items.forEach((p, i) => {
+    if (p.id || p.skip || p.manual || !p.date) return;
+    const same = S.entries.filter((e) => bulkFree(e) && e.date === p.date && !bulkTaken(e.id, i));
+    if (same.length === 1) { p.id = same[0].id; return; }
+    if (p.time && same.length > 1) {
+      const near = same.filter((e) => e.src !== 'ml').map((e) => [Math.abs(minsOf(e.time) - minsOf(p.time)), e]).sort((a, b) => a[0] - b[0]);
+      if (near.length && near[0][0] <= 60 && (near.length === 1 || near[1][0] > near[0][0] + 20)) p.id = near[0][1].id;
+    }
+  });
+}
+async function startBulk(files) {
+  const list = [...files].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || '')).slice(0, 100);
+  if (!list.length) return;
+  S.bulk = { items: [] };
+  for (let i = 0; i < list.length; i++) {
+    toast('Đang đọc ảnh ' + (i + 1) + '/' + list.length + '…');
+    try {
+      const d = await photoDate(list[i]), r = await processPhoto(list[i]);
+      S.bulk.items.push({ photo: r.photo, thumb: r.thumb, url: URL.createObjectURL(r.thumb), date: d ? d.date : null, time: d ? d.time : null, id: null, skip: false });
+    } catch (e) {}
+  }
+  $('#toast').classList.remove('show');
+  if (!S.bulk.items.length) { S.bulk = null; toast('Không đọc được các ảnh này'); return; }
+  S.bulk.items.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.time || '').localeCompare(a.time || ''));
+  bulkAuto();
+  renderBulk('u');
+}
+function bulkFree2() { if (!S.bulk) return; for (const p of S.bulk.items) { URL.revokeObjectURL(p.url); if (p.big) URL.revokeObjectURL(p.big); } S.bulk = null; }
+function renderBulk(anim) {
+  const B = S.bulk, n = B.items.filter((p) => p.id && !p.skip).length;
+  const rows = B.items.map((p, i) => {
+    const e = p.id ? S.entries.find((x) => x.id === p.id) : null, c = e ? catOf(e.cat) : null;
+    const same = p.date ? S.entries.filter((x) => bulkFree(x) && x.date === p.date && !bulkTaken(x.id, i)).length : 0;
+    const when = p.date ? shortDate(p.date) + (p.time ? ' · ' + p.time : '') : 'Không rõ ngày chụp';
+    const what = p.skip ? '<span class="lbl">Bỏ qua ảnh này</span>'
+      : e ? '<span class="row" style="gap:6px;justify-content:flex-start">' + catIcon(c, 'xs') + '<b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px">' + esc(e.note || c.name) + '</b></span><span class="lbl">' + c.name + ' · ' + shortDate(e.date) + ' · ' + money(e.amount) + '</span>'
+      : '<b style="color:var(--acc);font-size:14px">Chọn giao dịch</b><span class="lbl">' + (same ? same + ' giao dịch chưa có ảnh cùng ngày' : 'Không có giao dịch cùng ngày') + '</span>';
+    return '<button class="brow" style="--i:' + i + ';align-items:center' + (p.skip ? ';opacity:.5' : '') + '" data-act="bopen" data-i="' + i + '"><span class="th" style="background-image:url(' + p.url + ')"></span><span class="bmain" style="gap:2px;min-width:0"><span class="lbl">' + when + '</span>' + what + '</span>' + (e && !p.skip ? '<span class="due ok">Đã ghép</span>' : '') + svg(IC.right, 16) + '</button>';
+  }).join('');
+  openSheet('<h2>Gắn ảnh vào giao dịch</h2>'
+    + '<p class="note" style="margin-bottom:8px">' + B.items.length + ' ảnh · đã ghép <b>' + n + '</b>. App tự ghép ảnh với giao dịch cùng ngày chụp khi chỉ có một lựa chọn. Bấm vào từng ảnh để chọn hoặc đổi giao dịch.</p>'
+    + '<div>' + rows + '</div>'
+    + '<button class="btn" data-act="bapply" style="margin-top:14px"' + (n ? '' : ' disabled') + '>' + (n ? 'Gắn ' + n + ' ảnh' : 'Chưa ghép ảnh nào') + '</button>'
+    + '<button class="btn ghost" data-act="bcancel" style="margin-top:6px">Huỷ</button>', anim);
+}
+function openBulkPick(i, anim) {
+  const B = S.bulk, p = B.items[i];
+  B.cur = i;
+  if (!p.big) p.big = URL.createObjectURL(p.photo);
+  openSheet('<div class="row" style="margin-bottom:8px;justify-content:flex-start"><button class="icb" data-act="bback" aria-label="Quay lại">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Ảnh này của giao dịch nào?</h2></div>'
+    + '<button class="bigph" data-act="bzoom"><img src="' + p.big + '" alt=""></button>'
+    + '<p class="note" style="margin:8px 0">' + (p.date ? 'Ảnh chụp ngày ' + shortDate(p.date) + (p.time ? ' lúc ' + p.time : '') : 'Không đọc được ngày chụp, hãy tìm theo ghi chú hoặc số tiền.') + '</p>'
+    + '<input class="inp" id="f-bsearch" placeholder="Tìm theo ghi chú, nhóm hoặc số tiền" autocomplete="off" value="' + esc(B.q || '') + '" style="margin-bottom:6px">'
+    + '<div id="bcands"></div>'
+    + '<div class="twin" style="margin-top:12px">' + (p.id ? '<button class="btn ghost" data-act="bunset">Bỏ chọn</button>' : '') + '<button class="btn ghost" data-act="bskip">' + (p.skip ? 'Dùng lại ảnh này' : 'Bỏ qua ảnh này') + '</button></div>', anim || 'r');
+  bulkCands();
+}
+function bulkCands() {
+  const el = $('#bcands'), B = S.bulk;
+  if (!el || !B) return;
+  const i = B.cur, p = B.items[i], q = fold(B.q || '').trim(), qd = digits(B.q || '');
+  const free = S.entries.filter((e) => bulkFree(e) && !bulkTaken(e.id, i)).sort(byTime);
+  const row = (e, k) => itemRow(e, k, true).replace('data-act="edit"', 'data-act="bsel"' + (e.id === p.id ? ' style="background:var(--inputBg)"' : ''));
+  let html;
+  if (q) {
+    const hit = free.filter((e) => fold(e.note || '').includes(q) || fold(catOf(e.cat).name).includes(q) || (qd && String(e.amount).includes(qd))).slice(0, 60);
+    html = hit.length ? hit.map(row).join('') : '<div class="empty">Không tìm thấy giao dịch nào chưa có ảnh.</div>';
+  } else {
+    const near = p.date ? free.filter((e) => Math.abs(dayDiff(pkey(e.date), pkey(p.date))) <= 3) : [];
+    const same = near.filter((e) => e.date === p.date), around = near.filter((e) => e.date !== p.date);
+    html = (same.length ? '<h3 class="sec" style="margin:8px 0 0">Cùng ngày ' + shortDate(p.date) + '</h3>' + same.map(row).join('') : '')
+      + (around.length ? '<h3 class="sec" style="margin:12px 0 0">Gần ngày đó</h3>' + around.map(row).join('') : '')
+      + (!near.length ? '<h3 class="sec" style="margin:8px 0 0">Giao dịch gần đây chưa có ảnh</h3>' + (free.slice(0, 30).map(row).join('') || '<div class="empty">Mọi giao dịch đều đã có ảnh.</div>') : '');
+  }
+  el.innerHTML = html;
+}
+async function applyBulk() {
+  const B = S.bulk, todo = B.items.filter((p) => p.id && !p.skip);
+  const out = [];
+  for (const p of todo) {
+    const e = S.entries.find((x) => x.id === p.id);
+    if (!e) continue;
+    e.photo = p.photo; e.thumb = p.thumb; dropUrl(e.id);
+    out.push(e);
+  }
+  await DB.putMany(out);
+  bulkFree2(); closeSheet(); render(); syncWidget();
+  toast('Đã gắn ' + out.length + ' ảnh vào giao dịch');
 }
 
 /* ================= android widget ================= */
@@ -1704,6 +1830,7 @@ async function handlePhoto(f) {
 }
 $('#f-cam').addEventListener('change', (e) => onPhoto(e.target));
 $('#f-pick').addEventListener('change', (e) => onPhoto(e.target));
+$('#f-bulk').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) startBulk(fs); });
 $('#f-restore').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); });
 $('#f-import').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) startImport(f); });
 
@@ -1805,6 +1932,15 @@ document.addEventListener('click', (ev) => {
     case 'adjsave': saveAdjust(); break;
     case 'exclt': S.draft.excl = !S.draft.excl; b.querySelector('.switch').classList.toggle('on', S.draft.excl); break;
     case 'mlimport': $('#f-import').click(); break;
+    case 'bulk': $('#f-bulk').click(); break;
+    case 'bopen': openBulkPick(+b.dataset.i); break;
+    case 'bback': S.bulk.q = ''; renderBulk('l'); break;
+    case 'bzoom': zoom(S.bulk.items[S.bulk.cur].big); break;
+    case 'bsel': { const p = S.bulk.items[S.bulk.cur]; p.id = b.dataset.id; p.skip = false; S.bulk.q = ''; bulkAuto(); renderBulk('l'); break; }
+    case 'bunset': { const p = S.bulk.items[S.bulk.cur]; p.id = null; p.manual = true; S.bulk.q = ''; renderBulk('l'); break; }
+    case 'bskip': { const p = S.bulk.items[S.bulk.cur]; p.skip = !p.skip; S.bulk.q = ''; renderBulk('l'); break; }
+    case 'bapply': applyBulk(); break;
+    case 'bcancel': bulkFree2(); closeSheet(); break;
     case 'mlundo': undoImport(b); break;
     case 'imporder': S.imp.order = b.dataset.v; renderImport(); break;
     case 'impmode': S.imp.mode = b.dataset.v; renderImport(); break;
@@ -1843,6 +1979,7 @@ document.addEventListener('input', (ev) => {
   else if (id === 'f-bname' && S.bdraft) S.bdraft.name = t.value;
   else if (id === 'f-bnext' && S.bdraft) S.bdraft.next = t.value;
   else if (id === 'f-bnote' && S.bdraft) S.bdraft.note = t.value;
+  else if (id === 'f-bsearch' && S.bulk) { S.bulk.q = t.value; bulkCands(); }
   else if (id === 'f-search') {
     const q = fold(t.value.trim());
     $$('#catlist .grp').forEach((g) => {
