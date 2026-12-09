@@ -324,7 +324,7 @@ function loans() {
   let lent = 0, owe = 0;
   for (const e of S.entries) {
     const c = catOf(e.cat);
-    if (c.type !== 'vay' || e.excl) continue;
+    if (c.type !== 'vay') continue;
     const who = (e.who || '').trim() || 'Không tên';
     const p = people.get(who) || { who, lent: 0, owe: 0, n: 0 };
     const id = c.root.id;
@@ -518,7 +518,7 @@ function viewSettings() {
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.6</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 2.6.1</p>';
 }
 
 function viewCats() {
@@ -538,6 +538,17 @@ function viewBills() {
 }
 
 const whoOf = (e) => (e.who || '').trim() || 'Không tên';
+const WHO_SKIP = new Set(['cho', 'tra', 'vay', 'muon', 'thu', 'no', 'tien', 'dua', 'gui', 'lay', 'nhan', 'tro', 'lai', 'chuyen', 'khoan', 'ck', 'tai', 'va', 'voi', 'cua', 'de', 'con', 'mua', 'an', 'hom', 'nay', 'ngay', 'thang']);
+function guessWho(note) {
+  const out = [];
+  for (const w of String(note || '').trim().split(/\s+/)) {
+    const t = w.replace(/[^\p{L}]/gu, '');
+    if (!t) { if (out.length) break; continue; }
+    if (t[0] !== t[0].toLowerCase() && !WHO_SKIP.has(norm(t))) { out.push(t); if (out.length >= 3) break; }
+    else if (out.length) break;
+  }
+  return out.join(' ');
+}
 const avatar = (name) => '<span class="ci lg" style="background:#5c6b8a;font-weight:700;font-size:18px">' + esc((name.trim()[0] || '?').toUpperCase()) + '</span>';
 function viewLoans() {
   const L = loans();
@@ -545,8 +556,10 @@ function viewLoans() {
     const parts = [];
     if (p.lent > 0) parts.push('<span class="inc">Nợ bạn ' + money(p.lent) + '</span>');
     if (p.owe > 0) parts.push('Bạn nợ ' + money(p.owe));
-    return '<button class="brow" style="--i:' + i + ';align-items:center' + (parts.length ? '' : ';opacity:.55') + '" data-act="person" data-who="' + esc(p.who) + '">' + avatar(p.who)
-      + '<span class="bmain"><b>' + esc(p.who) + '</b><span style="font-size:13px">' + (parts.length ? parts.join(' · ') : 'Đã trả xong') + '</span><span class="lbl">' + p.n + ' khoản</span></span>' + svg(IC.right, 18) + '</button>';
+    const noName = p.who === 'Không tên', odd = !parts.length && (p.lent < 0 || p.owe < 0);
+    const txt = parts.length ? parts.join(' · ') : odd ? 'Có khoản thu/trả nợ chưa có khoản vay gốc' : 'Đã trả xong';
+    return '<button class="brow" style="--i:' + i + ';align-items:center' + (parts.length || noName || odd ? '' : ';opacity:.55') + '" data-act="person" data-who="' + esc(p.who) + '">' + avatar(p.who)
+      + '<span class="bmain"><b>' + esc(p.who) + '</b><span style="font-size:13px">' + txt + '</span><span class="lbl">' + p.n + ' khoản' + (noName ? ' · bấm để đặt tên' : '') + '</span></span>' + svg(IC.right, 18) + '</button>';
   }).join('');
   return backHead('Vay / Nợ')
     + '<section class="glass card"><div class="twin"><div class="mini"><span class="lbl">Người khác nợ bạn</span><b class="inc">' + money(L.lent) + '</b></div><div class="mini"><span class="lbl">Bạn đang nợ</span><b>' + money(L.owe) + '</b></div></div>'
@@ -1090,10 +1103,11 @@ function renderEntry(anim) {
     + (sys ? '' : '<div class="field"><span>Nhóm</span><button class="pickbtn" data-act="pickcat" data-mode="entry">' + catIcon(c) + '<span style="flex:1;min-width:0"><b>' + esc(c.name) + '</b>' + (c.parent ? '<span class="lbl">' + esc(c.root.name) + '</span>' : '') + '</span>' + svg(IC.right, 18) + '</button>'
     + (recents.length ? '<div class="chips" style="margin-top:8px">' + recents.map((id) => { const r = catOf(id); return '<button class="chip" data-act="qcat" data-cat="' + id + '">' + catIcon(r, 'sm') + esc(r.name) + '</button>'; }).join('') + '</div>' : '') + '</div>')
     + walletField(d)
-    + (type === 'vay' ? '<label class="field"><span>' + (lent ? 'Người vay' : 'Người cho bạn vay') + '</span><input class="inp" id="f-who" maxlength="40" placeholder="Ví dụ: Minh" value="' + esc(d.who) + '"></label>' : '')
+    + (type === 'vay' ? '<div class="field"><span>' + (lent ? 'Người vay' : 'Người cho bạn vay') + '</span><input class="inp" id="f-who" maxlength="40" placeholder="Ví dụ: Minh" value="' + esc(d.who) + '">'
+      + (() => { const names = loans().people.map((p) => p.who).filter((n) => n !== 'Không tên' && n !== d.who.trim()).slice(0, 6); return names.length ? '<div class="chips" style="margin-top:8px">' + names.map((n) => '<button class="chip" data-act="whoq" data-v="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : ''; })() + '</div>' : '')
     + '<label class="field"><span>Ghi chú</span><input class="inp" id="f-note" maxlength="80" placeholder="' + (type === 'thu' ? 'Ví dụ: Lương tháng 12' : 'Ví dụ: Cơm tấm với bạn') + '" value="' + esc(d.note) + '"></label>'
     + '<label class="field"><span>Ngày</span><input class="inp" type="date" id="f-date" value="' + d.date + '" max="' + dkey(new Date()) + '"></label>'
-    + exclRow
+    + (type === 'vay' ? '' : exclRow)
     + '<button class="btn" data-act="save">Lưu</button>'
     + (isNew ? '' : '<button class="btn danger" data-act="del" style="margin-top:6px">Xoá khoản này</button>'), anim);
 }
@@ -1114,7 +1128,7 @@ async function saveDraft() {
   if (!d.amount) { toast('Nhập số tiền trước nhé'); const a = $('#f-amt'); if (a) a.focus(); return; }
   if (!d.date) d.date = dkey(new Date());
   const c = catOf(d.cat);
-  const e = { id: d.id || uid(), wallet: accId(d.wallet), excl: !!d.excl || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', photo: d.photo, thumb: d.thumb, created: d.created };
+  const e = { id: d.id || uid(), wallet: accId(d.wallet), excl: (c.type !== 'vay' && !!d.excl) || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', photo: d.photo, thumb: d.thumb, created: d.created };
   try { await DB.put(e); } catch (err) { toast('Không lưu được: ' + (err && err.name === 'QuotaExceededError' ? 'máy hết dung lượng' : 'lỗi bộ nhớ')); return; }
   dropUrl(e.id);
   const i = S.entries.findIndex((x) => x.id === e.id);
@@ -1675,7 +1689,7 @@ async function doImport(btn) {
     const d = toDate(r.p, imp.order);
     if (!d) return;
     const cat = made[r.k], c = catOf(cat);
-    const e = { id: uid() + i.toString(36), wallet: wmap[r.wname] || wallets()[0].id, excl: !!r.excl || !!c.sys, date: d.date, time: d.time, amount: r.amount, cat, type: c.type, note: String(r.note).slice(0, 80), who: c.type === 'vay' ? String(r.who || r.note || '').slice(0, 40) : '', photo: null, thumb: null, created: Date.now() + i, src: 'ml' };
+    const e = { id: uid() + i.toString(36), wallet: wmap[r.wname] || wallets()[0].id, excl: (c.type !== 'vay' && !!r.excl) || !!c.sys, date: d.date, time: d.time, amount: r.amount, cat, type: c.type, note: String(r.note).slice(0, 80), who: c.type === 'vay' ? String(r.who || guessWho(r.note) || r.note || '').slice(0, 40) : '', photo: null, thumb: null, created: Date.now() + i, src: 'ml' };
     const k = dupKey(e);
     if (existing.has(k)) return;
     existing.add(k);
@@ -2033,6 +2047,7 @@ document.addEventListener('click', (ev) => {
     case 'psave': renamePerson(); break;
     case 'pdel': deletePerson(b); break;
     case 'adjsave': saveAdjust(); break;
+    case 'whoq': { const x = $('#f-who'); if (x) x.value = b.dataset.v; S.draft.who = b.dataset.v; break; }
     case 'exclt': S.draft.excl = !S.draft.excl; b.querySelector('.switch').classList.toggle('on', S.draft.excl); break;
     case 'mlimport': $('#f-import').click(); break;
     case 'bulk': $('#f-bulk').click(); break;
@@ -2109,6 +2124,17 @@ window.addEventListener('resize', () => updateTabs());
   applyTheme();
   Scene.start($('#scene'));
   try { await DB.open(); S.entries = await DB.all(); } catch (e) { toast('Trình duyệt không cho lưu dữ liệu'); }
+  if (!S.settings.mig26) {
+    const fix = [];
+    for (const e of S.entries) {
+      if (catOf(e.cat).type !== 'vay') continue;
+      let ch = false;
+      if (e.excl) { e.excl = false; ch = true; }
+      if (e.src === 'ml' && e.who && e.who === String(e.note || '').slice(0, 40)) { const g = guessWho(e.note); if (g && g !== e.who) { e.who = g; ch = true; } }
+      if (ch) fix.push(e);
+    }
+    try { if (fix.length) await DB.putMany(fix); S.settings.mig26 = 1; saveSettings(); } catch (e) {}
+  }
   render('u');
   readyResolve();
   syncWidget();
