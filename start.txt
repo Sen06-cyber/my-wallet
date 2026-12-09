@@ -1,0 +1,7 @@
+Starting: Intent { cmp=vn.sen06.mywallet/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: vn.sen06.mywallet/.MainActivity
+TotalTime: 2568
+WaitTime: 2572
+Complete
