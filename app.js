@@ -534,7 +534,7 @@ function viewSettings() {
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">' + (Cloud.on() ? 'Đăng xuất và xoá dữ liệu trên máy này' : 'Xoá toàn bộ dữ liệu') + '</button>' + (Cloud.on() ? '<p class="note">Dữ liệu trong tài khoản vẫn còn, đăng nhập lại là có đủ. Dùng khi đưa máy này cho người khác.</p>' : '') + '</section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 3.1</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 3.2</p>';
 }
 
 function viewCats() {
@@ -682,10 +682,11 @@ function dailyCredits(w) {
     if (!v) continue;
     if (e.date <= D.since) bal += v; else delta.set(e.date, (delta.get(e.date) || 0) + v);
   }
-  const out = [];
+  const out = [], fix = D.fix || {};
   for (let d = addDays(D.since, 1), g = 0; d <= end && g < 4000; d = addDays(d, 1), g++) {
-    const amt = bal > 0 ? Math.round(bal * rateAt(D, addDays(d, -1)) / 36500) : 0;
-    out.push([d, amt]);
+    const r = rateAt(D, addDays(d, -1)), calc = bal > 0 ? Math.round(bal * r / 36500) : 0;
+    const has = Object.prototype.hasOwnProperty.call(fix, d), amt = has ? Math.max(0, +fix[d] || 0) : calc;
+    out.push([d, amt, calc, has, bal, r]);
     bal += amt + (delta.get(d) || 0);
   }
   return out;
@@ -714,8 +715,44 @@ function dailyCard(w) {
   const month = cr.filter((c) => c[0].startsWith(mk)).reduce((a, c) => a + c[1], 0), total = cr.reduce((a, c) => a + c[1], 0);
   const r = curRate(w), next = Math.round(Math.max(0, balances().get(w.id) || 0) * r / 36500);
   return '<div class="mini" style="margin-bottom:10px;gap:8px"><div class="row"><span class="lbl">' + (D.until ? 'Đã tắt sinh lời từ ' + shortDate(D.until) : 'Sinh lời mỗi ngày') + '</span><button class="chip" data-act="rate" style="min-height:30px;padding:3px 10px">' + rateTxt(r) + '/năm · Đổi</button></div>'
-    + '<div class="row" style="gap:6px"><span class="col" style="gap:0"><span class="lbl">Hôm nay</span><b class="inc">+' + money(todayAmt) + '</b></span><span class="col" style="gap:0"><span class="lbl">Tháng này</span><b class="inc">+' + money(month) + '</b></span><span class="col" style="gap:0;text-align:right"><span class="lbl">Từ ' + shortDate(D.since) + '</span><b class="inc">+' + money(total) + '</b></span></div>'
-    + (D.until ? '' : '<span class="lbl">Ngày mai dự kiến +' + money(next) + '. App tự cộng lãi vào ví mỗi ngày: số dư cuối ngày trước × lãi suất ÷ 365, lãi cộng dồn. Nếu lệch vài đồng so với MoMo, dùng “Điều chỉnh số dư”.</span>') + '</div>';
+    + '<div class="row" style="gap:6px"><button class="col dtoday" data-act="dfix" data-d="' + today + '" style="gap:0"' + (todayAmt || (cr.length && cr[cr.length - 1][0] === today) ? '' : ' disabled') + '><span class="lbl">Hôm nay ' + svg(IC.pen, 12) + '</span><b class="inc">+' + money(todayAmt) + '</b></button><span class="col" style="gap:0"><span class="lbl">Tháng này</span><b class="inc">+' + money(month) + '</b></span><span class="col" style="gap:0;text-align:right"><span class="lbl">Từ ' + shortDate(D.since) + '</span><b class="inc">+' + money(total) + '</b></span></div>'
+    + '<button class="chip" data-act="dlist" style="align-self:flex-start">' + svg(IC.pen, 15) + 'Xem và sửa lãi từng ngày' + (Object.keys(D.fix || {}).length ? ' · ' + Object.keys(D.fix).length + ' ngày đã sửa' : '') + '</button>'
+    + (D.until ? '' : '<span class="lbl">Ngày mai dự kiến +' + money(next) + '. App tự cộng lãi vào ví mỗi ngày: số dư cuối ngày trước × lãi suất ÷ 365, lãi cộng dồn. Ngày nào MoMo trả khác số app tính, bấm “Xem và sửa lãi từng ngày” để nhập đúng số MoMo.</span>') + '</div>';
+}
+function openDailyList(anim) {
+  const w = accById(S.walletId), D = w.daily, cr = dailyCredits(w), today = dkey(new Date());
+  if (!S.dlist || S.dlist.wid !== w.id) S.dlist = { wid: w.id, ym: (cr.length ? cr[cr.length - 1][0] : today).slice(0, 7) };
+  const ym = S.dlist.ym, rows = cr.filter((c) => c[0].startsWith(ym)).reverse();
+  const first = cr.length ? cr[0][0].slice(0, 7) : ym, last = cr.length ? cr[cr.length - 1][0].slice(0, 7) : ym;
+  const sum = rows.reduce((a, c) => a + c[1], 0), nfix = rows.filter((c) => c[3]).length;
+  const [y, mo] = ym.split('-').map(Number);
+  openSheet('<div class="row" style="margin-bottom:8px;justify-content:flex-start"><button class="icb" data-act="wback" aria-label="Quay lại">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Lãi từng ngày</h2></div>'
+    + '<div class="row" style="margin-bottom:10px"><button class="icb" data-act="dmon" data-v="-1"' + (ym <= first ? ' disabled style="opacity:.3"' : '') + ' aria-label="Tháng trước">' + svg(IC.left, 20, 2) + '</button><b>Tháng ' + mo + '/' + y + '</b><button class="icb" data-act="dmon" data-v="1"' + (ym >= last ? ' disabled style="opacity:.3"' : '') + ' aria-label="Tháng sau">' + svg(IC.right, 20, 2) + '</button></div>'
+    + '<div class="mini" style="margin-bottom:10px"><span class="lbl">' + esc(w.name) + ' · tổng lãi tháng ' + mo + (nfix ? ' · ' + nfix + ' ngày đã sửa' : '') + '</span><b class="inc">+' + money(sum) + '</b></div>'
+    + '<p class="note" style="margin-bottom:6px">Bấm vào một ngày để nhập đúng số tiền lãi MoMo trả. Sửa một ngày thì lãi các ngày sau được tính lại theo số dư mới.</p>'
+    + (rows.length ? rows.map((c, i) => '<button class="brow" style="--i:' + i + ';align-items:center" data-act="dfix" data-d="' + c[0] + '"><span class="bmain" style="gap:2px"><b>' + dayName(pkey(c[0])) + (c[0] === today ? ' · hôm nay' : '') + '</b><span class="lbl">' + (c[3] ? '<span class="xtag" style="background:var(--accSoft);color:var(--acc)">Đã sửa</span>App tính ' + money(c[2]) : 'Số dư ' + short(c[4]) + ' · ' + rateTxt(c[5]) + '/năm') + '</span></span><b class="inc" style="white-space:nowrap">+' + money(c[1]) + '</b>' + svg(IC.right, 16) + '</button>').join('') : '<div class="empty">Chưa có ngày nào được tính lãi trong tháng này.</div>'), anim || 'r');
+}
+function openDailyFix(d, anim) {
+  const w = accById(S.walletId), c = dailyCredits(w).find((x) => x[0] === d);
+  if (!c) { toast('Ngày này chưa được tính lãi'); return; }
+  S.fdraft = { d, amount: c[1] };
+  openSheet('<div class="row" style="margin-bottom:8px;justify-content:flex-start"><button class="icb" data-act="dback" aria-label="Quay lại">' + svg(IC.left, 22, 2) + '</button><h2 style="margin:0">Lãi ' + dayName(pkey(d)) + '</h2></div>'
+    + '<div class="twin" style="margin-bottom:12px"><div class="mini"><span class="lbl">Số dư cuối ngày ' + shortDate(addDays(d, -1)).slice(0, -5) + '</span><b>' + money(c[4]) + '</b></div><div class="mini"><span class="lbl">App tính (' + rateTxt(c[5]) + '/năm)</span><b class="inc">+' + money(c[2]) + '</b></div></div>'
+    + '<label class="field"><span>Tiền lãi MoMo trả ngày này</span><div class="moneywrap"><input class="inp money inc" id="f-famt" inputmode="numeric" autocomplete="off" placeholder="0" value="' + num(c[1]) + '"><span class="cur">đ</span></div></label>'
+    + '<p class="note" style="margin-bottom:14px">Lưu xong, lãi các ngày sau ngày này được tính lại từ số dư mới, và dòng “Lãi ' + esc(w.name) + '” trong Ghi chép tự cập nhật.</p>'
+    + '<button class="btn" data-act="fsave">Lưu số tiền lãi</button>'
+    + (c[3] ? '<button class="btn ghost" data-act="freset" style="margin-top:6px">Dùng lại số app tự tính (' + money(c[2]) + ')</button>' : ''), anim || 'r');
+  setTimeout(() => { const x = $('#f-famt'); if (x) { x.focus(); x.select(); } }, 320);
+}
+function saveDailyFix(reset) {
+  const w = accById(S.walletId), D = w.daily, f = S.fdraft;
+  D.fix = D.fix || {};
+  if (reset) delete D.fix[f.d]; else D.fix[f.d] = Math.max(0, Math.round(+f.amount || 0));
+  if (!Object.keys(D.fix).length) delete D.fix;
+  S.fdraft = null;
+  saveSettings(); render(); syncWidget();
+  openDailyList('l');
+  toast(reset ? 'Đã dùng lại số app tự tính cho ngày ' + shortDate(f.d) : 'Đã sửa lãi ngày ' + shortDate(f.d) + ' thành ' + money(D.fix[f.d]));
 }
 function openRate(anim) {
   const w = accById(S.walletId), D = w.daily;
@@ -1069,7 +1106,7 @@ function closeSheet(fromPop) {
   setTimeout(() => { if (!S.sheetOpen) root.innerHTML = ''; }, 280);
   if (S.draftUrl) { URL.revokeObjectURL(S.draftUrl); S.draftUrl = null; }
   (S.draftUrls || []).forEach((u) => URL.revokeObjectURL(u)); S.draftUrls = [];
-  S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.adraft = null; S.wdraft = null; S.sdraft = null; S.tdraft = null; S.qdraft = null; S.rdraft = null; S.afterSave = null;
+  S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.adraft = null; S.wdraft = null; S.sdraft = null; S.tdraft = null; S.qdraft = null; S.rdraft = null; S.fdraft = null; S.afterSave = null;
   if (!fromPop && history.state && history.state.sheet) { S.skipPop = true; history.back(); }
 }
 window.addEventListener('popstate', () => {
@@ -1139,7 +1176,7 @@ function walletField(d) {
   if (list.length < 2) return '';
   return '<div class="field"><span>Ví</span>' + accChips('ewallet', d.wallet, list, null) + '</div>';
 }
-const AMT = { 'f-amt': 'draft', 'f-bamt': 'bdraft', 'f-gamt': 'gdraft', 'f-adj': 'adraft', 'f-wamt': 'wdraft', 'f-samt': 'sdraft', 'f-tamt': 'tdraft', 'f-qamt': 'qdraft' };
+const AMT = { 'f-famt': 'fdraft', 'f-amt': 'draft', 'f-bamt': 'bdraft', 'f-gamt': 'gdraft', 'f-adj': 'adraft', 'f-wamt': 'wdraft', 'f-samt': 'sdraft', 'f-tamt': 'tdraft', 'f-qamt': 'qdraft' };
 function setAmount(v, id) {
   const tgt = S[AMT[id || 'f-amt']];
   if (!tgt) return;
@@ -2487,6 +2524,12 @@ document.addEventListener('click', (ev) => {
     case 'wdaily': S.wdraft.daily = !S.wdraft.daily; renderWalletEdit(); if (S.wdraft.daily) setTimeout(() => { const x = $('#f-wrate'); if (x && !S.wdraft.rate) x.focus(); }, 60); break;
     case 'wpreset': Object.assign(S.wdraft, { name: 'Túi Thần Tài', kind: 'ewallet', icon: 'piggy', color: '#b3566f', daily: true }); renderWalletEdit(); setTimeout(() => { const x = $('#f-wamt'); if (x) x.focus(); }, 60); break;
     case 'rate': openRate(); break;
+    case 'dlist': S.dlist = null; openDailyList(); break;
+    case 'dmon': { const [y, m] = S.dlist.ym.split('-').map(Number), t = new Date(y, m - 1 + +b.dataset.v, 1); S.dlist.ym = t.getFullYear() + '-' + pad(t.getMonth() + 1); openDailyList(+b.dataset.v < 0 ? 'l' : 'r'); break; }
+    case 'dfix': openDailyFix(b.dataset.d); break;
+    case 'dback': S.fdraft = null; openDailyList('l'); break;
+    case 'fsave': saveDailyFix(false); break;
+    case 'freset': saveDailyFix(true); break;
     case 'rsave': saveRate(); break;
     case 'rdel': { const w = accById(S.walletId); w.daily.rates = w.daily.rates.filter((x) => x.from !== b.dataset.v); saveSettings(); render(); openRate('l'); break; }
     case 'wout': S.wdraft.out = !S.wdraft.out; b.querySelector('.switch').classList.toggle('on', S.wdraft.out); break;

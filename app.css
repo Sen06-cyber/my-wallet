@@ -255,3 +255,7 @@ h1{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:28px;font-wei
 .dgrp .dayhead>span:last-child{font-size:14px;font-weight:800}
 .dgrp .item{border-bottom:1px solid var(--line2);padding:11px 2px}
 .dgrp .item:last-child{border-bottom:0;padding-bottom:4px}
+/* ---------- v3.2: daily interest fixes ---------- */
+.dtoday{border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit}
+.dtoday[disabled]{pointer-events:none}
+.dtoday .lbl svg{vertical-align:-1px;opacity:.7}
