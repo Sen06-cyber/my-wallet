@@ -1,0 +1,2 @@
+Starting: Intent { act=vn.sen06.mywallet.CAPTURE cmp=vn.sen06.mywallet/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
