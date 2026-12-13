@@ -1,0 +1,8 @@
+    NotificationRecord(0x0443a1a7: pkg=vn.sen06.mywallet user=UserHandle{0} id=1192988126 tag=null importance=3 key=0|vn.sen06.mywallet|1192988126|null|10192: Notification(channel=reminders shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0xffe2557f vis=PRIVATE))
+      icon=Icon(typ=RESOURCE pkg=vn.sen06.mywallet id=0x7f070079)
+                android.title=String (Hôm nay đến hạn: Tiền điện)
+                android.text=String (650.000đ. Chạm để mở My Wallet.)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+                android.title=String (Configure AT Translated Set 2 keyboard)
+                android.text=String (Tap to select language and layout)
