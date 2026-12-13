@@ -438,7 +438,8 @@ function viewHome() {
   const badge = '<span class="badge">' + svg(IC.cam, 13, 2) + photos + ' ảnh</span>';
   const up = sortedBills().slice(0, 3);
   const L = loans();
-  return '<header class="head"><div class="headrow"><div class="date">' + DAYS[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1) + '</div><button class="gearbtn" data-act="sub" data-page="set" aria-label="Cài đặt">' + svg(IC.set, 20, 1.9) + '</button></div><h1>' + greet + '</h1><div class="pill">' + svg(k === 'toi' ? IC.moon : IC.sun, 16, 1.8) + '<span>' + sky + ' · <span id="clk">' + hhmm(now) + '</span></span></div></header>'
+  return '<header class="head"><div class="headrow"><div class="date">' + DAYS[now.getDay()] + ', ' + now.getDate() + ' tháng ' + (now.getMonth() + 1) + '</div><div class="row" style="gap:8px">' + (Cloud.on() ? '<button class="gearbtn fbtn" data-act="sub" data-page="friends" aria-label="Bạn bè">' + svg(CI.users, 20, 1.9) + ((Feed.unseen() + Feed.reqs.length) ? '<i class="dot">' + Math.min(99, Feed.unseen() + Feed.reqs.length) + '</i>' : '') + '</button>' : '') + '<button class="gearbtn" data-act="sub" data-page="set" aria-label="Cài đặt">' + svg(IC.set, 20, 1.9) + '</button></div></div><h1>' + greet + '</h1><div class="pills"><div class="pill">' + svg(k === 'toi' ? IC.moon : IC.sun, 16, 1.8) + '<span>' + (S.settings.tree === 'season' ? SEASON_NAME[seasonNow()] + ' · ' : '') + sky + ' · <span id="clk">' + hhmm(now) + '</span></span></div>'
+    + (S.mood && S.mood.lvl ? '<button class="pill mood m' + S.mood.lvl + '" data-act="tab" data-tab="budget">' + svg(CI.heart, 14, 1.9) + '<span>' + ['', 'Hoa nở rộ · trong ngân sách', 'Hoa bắt đầu rụng · chi hơi nhanh', 'Hoa rụng · vượt ngân sách'][S.mood.lvl] + '</span></button>' : '') + '</div></header>'
     + '<div class="spacer"></div>'
     + '<section class="glass card sum"><button class="row lnk" data-act="sub" data-page="wallets" style="padding:0;align-items:flex-end"><span class="col"><span class="lbl">Tổng số dư</span><span class="big"' + (W.total < 0 ? ' style="color:var(--danger)"' : '') + '>' + sgnMoney(W.total) + '</span></span><span class="chip" style="min-height:32px;padding:4px 8px 4px 12px">Ví & sổ' + svg(IC.right, 15, 2) + '</span></button>'
     + '<div class="wscroll">' + liveWallets().map((w) => '<button class="wcard" data-act="wallet" data-id="' + w.id + '">' + accIcon(w, 'sm') + '<span class="col"><span class="lbl">' + esc(w.name) + '</span><b' + ((W.m.get(w.id) || 0) < 0 ? ' style="color:var(--danger)"' : '') + '>' + sgnMoney(W.m.get(w.id) || 0) + '</b></span></button>').join('')
@@ -453,7 +454,12 @@ function viewHome() {
     + '<div class="legend"><span><i style="background:var(--lowStrong)"></i>Dưới 100k</span><span><i style="background:var(--midStrong)"></i>100–500k</span><span><i style="background:var(--highStrong)"></i>Trên 500k</span><span><i style="background:var(--inc);border-radius:50%"></i>Có thu</span></div>'
     + (S.entries.length ? '' : '<div class="empty">Bấm nút máy ảnh ở dưới để ghi khoản đầu tiên.</div>')
     + '</section>'
+    + (() => { const pv = new Date(now.getFullYear(), now.getMonth() - 1, 1), key = pv.getFullYear() + '-' + pad(pv.getMonth() + 1); if (now.getDate() > 7 || S.settings.recapSeen === key || !monthEntries(pv.getFullYear(), pv.getMonth()).length) return '';
+      return '<section class="glass card recapban"><button class="link" data-act="recap" data-y="' + pv.getFullYear() + '" data-m="' + pv.getMonth() + '" data-seen="' + key + '" style="border:0;padding:0">' + svg(IC.img, 22) + '<span class="t"><b>Tổng kết tháng ' + (pv.getMonth() + 1) + ' đã sẵn sàng</b><span class="lbl" style="display:block">Ảnh ghép các khoản chi kèm ảnh, nhóm chi nhiều nhất</span></span>' + svg(IC.right, 18) + '</button></section>'; })()
+    + feedStrip()
+    + goalsCard(true)
     + '<section class="glass card"><div class="row"><h2 class="sec">Hóa đơn sắp tới</h2><button class="chip" data-act="sub" data-page="bills" style="min-height:34px;padding:4px 12px">Tất cả</button></div>'
+    + (canNotify() && !notifyAsked() && (bills().length || openSavings().length) ? '<button class="link" data-act="notifyt" style="border:0;padding:6px 0 10px">' + svg(IC.bell, 20) + '<span class="t"><b>Bật thông báo nhắc</b><span class="lbl" style="display:block">Điện thoại tự báo khi hóa đơn sắp đến hạn</span></span>' + svg(IC.right, 18) + '</button>' : '')
     + (up.length ? '<div>' + up.map(billRow).join('') + '</div>' : '<p class="note">Chưa có hóa đơn định kỳ. Thêm tiền điện, nước, internet… để được nhắc trước hạn.</p><button class="btn ghost" data-act="billnew">' + svg(IC.plus, 18, 2) + 'Thêm hóa đơn</button>') + '</section>'
     + '<section class="glass card"><button class="link" data-act="sub" data-page="loans" style="border:0;padding:0;min-height:40px">' + svg(IC.handshake, 20) + '<span class="t" style="font-weight:600">Vay / Nợ</span>' + svg(IC.right, 18) + '</button>'
     + '<div class="twin"><div class="mini"><span class="lbl">Đang cho vay</span><b class="inc">' + money(L.lent) + '</b></div><div class="mini"><span class="lbl">Đang nợ</span><b>' + money(L.owe) + '</b></div></div></section>';
@@ -547,6 +553,7 @@ function viewStats() {
     + '<div class="twin"><div class="mini"><span class="lbl">Tổng thu</span><b class="inc">+' + money(t.thu) + '</b></div><div class="mini"><span class="lbl">Tổng chi</span><b>' + money(t.chi) + '</b></div></div>'
     + '<div class="row" style="padding:0 4px"><span class="lbl">Còn lại (thu − chi)</span><b class="' + (bal >= 0 ? 'inc' : '') + '">' + (bal >= 0 ? '+' : '−') + money(Math.abs(bal)) + '</b></div>'
     + (diff === null ? '' : '<span class="lbl" style="padding:0 4px">' + (diff > 0 ? 'Chi nhiều hơn tháng trước ' + diff + '%' : diff < 0 ? 'Chi ít hơn tháng trước ' + (-diff) + '%' : 'Chi bằng tháng trước') + '</span>')
+    + '<button class="btn ghost" data-act="recap" data-y="' + Y + '" data-m="' + M + '">' + svg(IC.img, 18) + 'Ảnh tổng kết tháng ' + (M + 1) + '</button>'
     + '<div class="kpis"><div class="kpi"><span class="lbl">TB chi/ngày</span><b>' + short(t.chi / Math.max(1, elapsed)) + '</b></div><div class="kpi"><span class="lbl">Số khoản</span><b>' + list.length + '</b></div><div class="kpi"><span class="lbl">Cao nhất</span><b>' + (top ? top + '/' + (M + 1) : '—') + '</b></div></div></section>'
     + trendCard(Y, M)
     + '<section class="glass card"><h2 class="sec">Chi theo ngày</h2><div class="chart">' + bars + '</div><div class="axis"><span>1</span><span>' + Math.ceil(n / 2) + '</span><span>' + n + '</span></div></section>'
@@ -565,8 +572,13 @@ function viewSettings() {
   const link = (page, icon, title, sub) => '<button class="link" data-act="sub" data-page="' + page + '">' + svg(icon, 20) + '<span class="t">' + title + (sub ? '<span class="lbl" style="display:block;font-weight:400">' + sub + '</span>' : '') + '</span>' + svg(IC.right, 18) + '</button>';
   return backHead('Cài đặt')
     + cloudCard()
+    + '<section class="glass card"><button class="link" data-act="sub" data-page="friends" style="border:0;padding:0">' + svg(CI.users, 22) + '<span class="t"><b>Bạn bè</b><span class="lbl" style="display:block">Gửi ảnh khoản chi cho nhau, thả cảm xúc như Locket</span></span>' + svg(IC.right, 18) + '</button></section>'
     + '<section class="glass card" style="gap:0"><button class="link" data-act="tab" data-tab="budget">' + svg(IC.budget, 20) + '<span class="t">Ngân sách<span class="lbl" style="display:block;font-weight:400">' + budgetList().length + ' ngân sách theo nhóm</span></span>' + svg(IC.right, 18) + '</button>' + link('wallets', CI.wallet, 'Ví & Tiết kiệm', wallets().length + ' ví · ' + openSavings().length + ' sổ tiết kiệm') + link('cats', IC.folder, 'Nhóm', 'Thêm, sửa, ẩn nhóm chi tiêu và thu nhập') + link('bills', IC.bell, 'Hóa đơn định kỳ', bills().length + ' hóa đơn') + link('loans', IC.handshake, 'Vay / Nợ', 'Theo dõi ai đang nợ ai') + '</section>'
-    + '<section class="glass card"><div class="field" style="margin:0"><span>Phong cảnh</span>' + segHtml('phase', PHASES, S.settings.phase) + '</div><div class="field" style="margin:0"><span>Cỡ chữ</span>' + segHtml('fz', [['0', 'Vừa'], ['1', 'Lớn'], ['2', 'Rất lớn']], String(S.settings.fz || 0), 'seg3') + '</div></section>'
+    + '<section class="glass card"><div class="field" style="margin:0"><span>Phong cảnh</span>' + segHtml('phase', PHASES, S.settings.phase) + '</div>'
+    + '<div class="field" style="margin:0"><span>Cây</span>' + segHtml('treeset', [['sakura', 'Luôn hoa anh đào'], ['season', 'Theo mùa']], S.settings.tree === 'season' ? 'season' : 'sakura', 'seg2') + '<span class="lbl" style="display:block;margin-top:6px">Theo mùa: xuân hoa anh đào, hạ lá xanh, thu lá đỏ, đông tuyết rơi.</span></div>'
+    + (canNotify() ? '<button class="switchrow" data-act="notifyt"><span><b>Thông báo nhắc</b><span class="lbl" style="display:block">Điện thoại báo trước 1 ngày và đúng ngày hóa đơn đến hạn, trước 3 ngày và đúng ngày sổ tiết kiệm đáo hạn. Không cần mở app.</span></span><span class="switch' + (notifyOn() ? ' on' : '') + '"><i></i></span></button>' : '')
+    + '<button class="switchrow" data-act="treemood"><span><b>Cây phản ánh ngân sách</b><span class="lbl" style="display:block">Trong ngân sách thì hoa nở rộ, chi nhanh hơn kế hoạch thì hoa bắt đầu rụng, vượt ngân sách thì cây thưa hẳn.</span></span><span class="switch' + (S.settings.treeMood !== false ? ' on' : '') + '"><i></i></span></button>'
+    + '<div class="field" style="margin:0"><span>Cỡ chữ</span>' + segHtml('fz', [['0', 'Vừa'], ['1', 'Lớn'], ['2', 'Rất lớn']], String(S.settings.fz || 0), 'seg3') + '</div></section>'
     + '<section class="glass card"><h2 class="sec">Ứng dụng</h2>' + install + '</section>'
     + '<section class="glass card"><h2 class="sec">Dữ liệu</h2><p class="note">' + S.entries.length + ' khoản · ' + photos + ' ảnh · khoảng ' + (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB. ' + (Cloud.on() ? 'Dữ liệu lưu trên máy này và trong tài khoản ' + esc(acctName(Cloud.st.email)) + '.' : 'Mọi thứ chỉ lưu trên máy này' + (Cloud.ready() ? ' cho đến khi bạn đăng nhập.' : ', không gửi đi đâu.')) + '</p>'
     + '<button class="btn ghost" data-act="backup">Sao lưu ra file</button><button class="btn ghost" data-act="restore">Khôi phục từ file</button>'
@@ -577,7 +589,7 @@ function viewSettings() {
     + (S.entries.some((e) => e.src === 'ml') ? '<button class="btn danger" data-act="mlundo">Xoá ' + S.entries.filter((e) => e.src === 'ml').length + ' giao dịch đã nhập từ Money Lover</button>' : '')
     + '<p class="note">Nên sao lưu định kỳ (ví dụ mỗi tháng) và cất file lên Google Drive.</p></section>'
     + '<section class="glass card"><button class="btn danger" data-act="wipe">' + (Cloud.on() ? 'Đăng xuất và xoá dữ liệu trên máy này' : 'Xoá toàn bộ dữ liệu') + '</button>' + (Cloud.on() ? '<p class="note">Dữ liệu trong tài khoản vẫn còn, đăng nhập lại là có đủ. Dùng khi đưa máy này cho người khác.</p>' : '') + '</section>'
-    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 3.3</p>';
+    + '<p class="note" style="text-align:center;color:var(--head);text-shadow:var(--shadow)">My Wallet 3.4</p>';
 }
 
 function viewCats() {
@@ -667,6 +679,543 @@ async function deletePerson(btn) {
   offerUndo(gone, 'Đã xoá ' + who + ' và ' + ids.length + ' khoản vay/nợ');
 }
 
+/* ================= friends feed (Locket-style) ================= */
+// Everything lives under each user's own users/{uid}/ tree. A friend can only drop documents into your
+// inbox (requests always; posts and reactions only once you have added them), so the rules stay simple.
+const REACTS = ['❤️', '😂', '😮', '😢', '👍', '💸'];
+const CODE_AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const fsDoc = (p) => fsBase() + '/' + p;
+const fval = (f, k) => { const x = f && f[k]; if (!x) return undefined; if ('stringValue' in x) return x.stringValue; if ('integerValue' in x) return +x.integerValue; if ('bytesValue' in x) return x.bytesValue; if ('booleanValue' in x) return x.booleanValue; if ('timestampValue' in x) return x.timestampValue; return undefined; };
+const ffields = (o) => { const f = {}; for (const k in o) { const v = o[k]; if (v === undefined || v === null) continue; f[k] = typeof v === 'number' ? { integerValue: String(Math.round(v)) } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'object' && 'bytes' in v ? { bytesValue: v.bytes } : { stringValue: String(v) }; } return f; };
+const fput = (p, o) => ({ update: { name: fsDoc(p), fields: ffields(o) }, updateTransforms: [{ fieldPath: 'srv', setToServerValue: 'REQUEST_TIME' }] });
+const fdel = (p) => ({ delete: fsDoc(p) });
+const agoTxt = (t) => { const s = (Date.now() - t) / 1000; if (s < 60) return 'vừa xong'; if (s < 3600) return Math.floor(s / 60) + ' phút'; if (s < 86400) return Math.floor(s / 3600) + ' giờ'; if (s < 172800) return 'hôm qua'; const d = new Date(t); return d.getDate() + '/' + (d.getMonth() + 1); };
+const okB64 = (s) => typeof s === 'string' && s.length < 1400000 && /^[A-Za-z0-9+/=_-]*$/.test(s);
+async function feedThumb(blob) {
+  const bm = await createImageBitmap(blob), s = Math.min(1, 720 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+  c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s);
+  c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close();
+  const out = await new Promise((r) => c.toBlob(r, 'image/webp', 0.72)) || await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.78));
+  return { b: await b64(out), type: out.type };
+}
+var Feed = {
+  st: (() => { try { return JSON.parse(localStorage.getItem('mw-feed') || '{}') || {}; } catch (e) { return {}; } })(),
+  items: [], friends: [], reqs: [], loaded: false, busy: false, err: '',
+  save() { try { localStorage.setItem('mw-feed', JSON.stringify(this.st)); } catch (e) {} },
+  me() { return Cloud.st.uid; },
+  mine() { if (this.st.uid !== this.me()) { this.st = { uid: this.me(), my: {}, amt: true }; this.items = []; this.friends = []; this.reqs = []; this.loaded = false; this.save(); } return this.st; },
+  myName() { return String(this.mine().name || Cloud.st.name || (Cloud.st.email || '').split('@')[0] || 'Bạn').slice(0, 30); },
+  okFriends() { return this.friends.filter((f) => f.st === 'ok'); },
+  unseen() { const s = this.mine().seen || 0; return this.items.filter((i) => !i.mine && i.at > s).length; },
+  paint() { if (S.tab === 'friends' || S.tab === 'home') { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; } },
+  async ensureCode() {
+    const st = this.mine();
+    if (st.code) return st.code;
+    const me = this.me(), prof = await Cloud.fs('GET', fsDoc('users/' + me + '/meta/profile'));
+    if (prof && fval(prof.fields, 'code')) { st.code = fval(prof.fields, 'code'); st.name = fval(prof.fields, 'name') || st.name; this.save(); return st.code; }
+    for (let i = 0; i < 8; i++) {
+      const c = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => CODE_AB[b % 32]).join('');
+      if (await Cloud.fs('GET', fsDoc('codes/' + c))) continue;
+      const name = this.myName();
+      await Cloud.commit([fput('codes/' + c, { uid: me, name }), fput('users/' + me + '/meta/profile', { code: c, name })]);
+      st.code = c; st.name = name; this.save();
+      return c;
+    }
+    throw new Error('Không tạo được mã kết bạn');
+  },
+  async load(quiet) {
+    if (!Cloud.on() || this.busy) return;
+    this.mine(); this.busy = true; this.err = ''; if (!quiet) this.paint();
+    try {
+      if (!quiet) await this.ensureCode();
+      const me = this.me(), parent = fsDoc('users/' + me);
+      const q = (coll, lim) => Cloud.fs('POST', parent + ':runQuery', { structuredQuery: { from: [{ collectionId: coll }], orderBy: [{ field: { fieldPath: 'srv' }, direction: 'DESCENDING' }], limit: lim } });
+      const docs = (r) => (r || []).filter((x) => x.document).map((x) => ({ id: x.document.name.split('/').pop(), f: x.document.fields }));
+      const [fr, ib] = await Promise.all([q('friends', 100), q('inbox', 200)]);
+      const friends = new Map(docs(fr).map((d) => [d.id, { uid: d.id, name: fval(d.f, 'name') || 'Bạn bè', st: fval(d.f, 'st') }]));
+      const writes = [], items = [], reacts = {}, reqs = [], old = Date.now() - 30 * 864e5, inbox = (id) => 'users/' + me + '/inbox/' + id;
+      for (const d of docs(ib)) {
+        const t = fval(d.f, 'type'), from = fval(d.f, 'from'), name = String(fval(d.f, 'name') || 'Bạn bè').slice(0, 30), f = friends.get(from);
+        if (!from) continue;
+        if (t === 'req') { if (f && f.st === 'ok') writes.push(fdel(inbox(d.id))); else reqs.push({ id: d.id, from, name, both: !!f }); }
+        else if (t === 'acc') { if (f) { f.st = 'ok'; f.name = name; writes.push(fput('users/' + me + '/friends/' + from, { st: 'ok', name })); } writes.push(fdel(inbox(d.id))); }
+        else if (t === 'unf') { if (f) { friends.delete(from); writes.push(fdel('users/' + me + '/friends/' + from)); } writes.push(fdel(inbox(d.id))); }
+        else if (t === 'react') { const e = fval(d.f, 'e'); if (REACTS.includes(e)) (reacts[fval(d.f, 'pid')] = reacts[fval(d.f, 'pid')] || []).push({ from, name, e }); }
+        else if (t === 'post') {
+          const at = +fval(d.f, 'at') || 0, mine = from === me;
+          if (at < old) { writes.push(fdel(inbox(d.id))); continue; }
+          if (!mine && (!f || f.st !== 'ok')) continue;
+          const th = fval(d.f, 'thumb');
+          items.push({ id: d.id, pid: fval(d.f, 'pid'), from, name, mine, at, thumb: okB64(th) ? th : '', tt: /^image\/(webp|jpeg|png)$/.test(fval(d.f, 'tt') || '') ? fval(d.f, 'tt') : 'image/webp', note: String(fval(d.f, 'note') || '').slice(0, 80), amt: +fval(d.f, 'amt'), cat: String(fval(d.f, 'cat') || '').slice(0, 40), icon: fval(d.f, 'icon'), color: /^#[0-9a-f]{6}$/i.test(fval(d.f, 'color') || '') ? fval(d.f, 'color') : '#8c5f93', flow: +fval(d.f, 'flow') || -1, to: String(fval(d.f, 'to') || '') });
+        }
+      }
+      for (const r of reqs) if (r.both) { await this.accept(r, true); const f = friends.get(r.from); if (f) f.st = 'ok'; }
+      items.forEach((it) => { it.reacts = reacts[it.pid] || []; });
+      if (writes.length) await Cloud.commit(writes).catch(() => {});
+      this.friends = [...friends.values()]; this.reqs = reqs.filter((r) => !r.both); this.items = items.sort((a, b) => b.at - a.at); this.loaded = true;
+      this.st.nf = this.okFriends().length; this.st.last = Date.now(); this.save();
+      if (this.st.queue && this.st.queue.length && this.okFriends().length) this.flush();
+    } catch (e) { this.err = cloudErr(e && e.message); }
+    this.busy = false; this.paint();
+  },
+  async addFriend(raw) {
+    const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) { toast('Mã kết bạn gồm 6 ký tự'); return; }
+    if (code === this.mine().code) { toast('Đây là mã của chính bạn'); return; }
+    try {
+      const d = await Cloud.fs('GET', fsDoc('codes/' + code));
+      if (!d) { toast('Không tìm thấy mã ' + code); return; }
+      const fu = fval(d.fields, 'uid'), fname = String(fval(d.fields, 'name') || 'Bạn bè').slice(0, 30), me = this.me();
+      if (!fu || fu === me) { toast('Đây là mã của chính bạn'); return; }
+      const ex = this.friends.find((f) => f.uid === fu);
+      if (ex && ex.st === 'ok') { toast('Hai bạn đã là bạn bè rồi'); return; }
+      const rq = this.reqs.find((r) => r.from === fu);
+      if (rq) { await this.accept(rq); return; }
+      await Cloud.commit([fput('users/' + me + '/friends/' + fu, { st: 'sent', name: fname }), fput('users/' + fu + '/inbox/q_' + me, { type: 'req', from: me, name: this.myName() })]);
+      if (!ex) this.friends.push({ uid: fu, name: fname, st: 'sent' });
+      toast('Đã gửi lời mời tới ' + fname + '. Khi ' + fname + ' đồng ý, hai bạn sẽ thấy ảnh của nhau');
+      this.paint();
+    } catch (e) { toast(cloudErr(e && e.message)); }
+  },
+  async accept(r, quiet) {
+    const me = this.me();
+    try {
+      await Cloud.commit([fput('users/' + r.from + '/inbox/a_' + me, { type: 'acc', from: me, name: this.myName() })]);
+    } catch (e) {
+      if (/PERMISSION/.test(e && e.message)) { await Cloud.commit([fdel('users/' + me + '/inbox/' + r.id)]).catch(() => {}); this.reqs = this.reqs.filter((x) => x !== r); if (!quiet) { toast(r.name + ' đã huỷ lời mời'); this.paint(); } return; }
+      if (!quiet) toast(cloudErr(e && e.message)); return;
+    }
+    await Cloud.commit([fput('users/' + me + '/friends/' + r.from, { st: 'ok', name: r.name }), fdel('users/' + me + '/inbox/' + r.id)]).catch(() => {});
+    this.reqs = this.reqs.filter((x) => x !== r);
+    const f = this.friends.find((x) => x.uid === r.from);
+    if (f) f.st = 'ok'; else this.friends.push({ uid: r.from, name: r.name, st: 'ok' });
+    this.st.nf = this.okFriends().length; this.save();
+    if (!quiet) { toast('Đã kết bạn với ' + r.name); this.load(true); }
+  },
+  async decline(r) {
+    await Cloud.commit([fdel('users/' + this.me() + '/inbox/' + r.id)]).catch(() => {});
+    this.reqs = this.reqs.filter((x) => x !== r); this.paint();
+  },
+  async unfriend(f) {
+    const me = this.me();
+    try { await Cloud.commit([fdel('users/' + me + '/friends/' + f.uid)]); } catch (e) { toast(cloudErr(e && e.message)); return; }
+    Cloud.commit([fput('users/' + f.uid + '/inbox/x_' + me, { type: 'unf', from: me })]).catch(() => {});
+    this.friends = this.friends.filter((x) => x !== f); this.items = this.items.filter((i) => i.from !== f.uid);
+    this.st.nf = this.okFriends().length; this.save();
+    toast('Đã huỷ kết bạn với ' + f.name); this.paint();
+  },
+  async rename(name) {
+    name = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (!name) { toast('Nhập tên hiển thị'); return false; }
+    const st = this.mine(), me = this.me();
+    st.name = name; this.save();
+    try { const code = await this.ensureCode(); await Cloud.commit([fput('codes/' + code, { uid: me, name }), fput('users/' + me + '/meta/profile', { code, name })]); } catch (e) { toast(cloudErr(e && e.message)); return false; }
+    return true;
+  },
+  async post(e, showAmt) {
+    const p = picsOf(e)[0], src = p && (p.photo || p.thumb);
+    if (!src) return -1;
+    if (!this.loaded) await this.load(true);
+    const targets = this.okFriends();
+    if (!targets.length) return 0;
+    const me = this.me(), c = catOf(e.cat), pid = me.slice(0, 6) + uid(), th = await feedThumb(src);
+    const doc = { type: 'post', from: me, name: this.myName(), pid, thumb: { bytes: th.b }, tt: th.type, note: e.note || '', amt: showAmt ? e.amount : -1, cat: c.name, icon: c.icon, color: c.color, flow: flowOf(e), at: Date.now() };
+    const res = await Promise.allSettled([me].concat(targets.map((f) => f.uid)).map((u) => Cloud.commit([fput('users/' + u + '/inbox/p_' + pid, Object.assign({}, doc, { to: targets.map((f) => f.uid).join(',') }))])));
+    if (res[0].status !== 'fulfilled') throw res[0].reason;
+    (this.mine().sent = this.st.sent || {})[e.id] = pid; this.save();
+    this.load(true);
+    return res.slice(1).filter((r) => r.status === 'fulfilled').length;
+  },
+  queue(e, showAmt) { const q = this.mine().queue || (this.st.queue = []); q.push([e.id, !!showAmt]); this.save(); this.flush(); },
+  async flush() {
+    if (this.flushing || !Cloud.on()) return;
+    this.flushing = true;
+    try {
+      while (this.st.queue && this.st.queue.length) {
+        const [id, amt] = this.st.queue[0], e = S.entries.find((x) => x.id === id);
+        if (e) { const n = await this.post(e, amt); if (n > 0) toast('Đã gửi ảnh cho ' + n + ' bạn'); }
+        this.st.queue.shift(); this.save();
+      }
+    } catch (err) { if (!/Failed to fetch|network/i.test(err && err.message)) { this.st.queue.shift(); this.save(); } }
+    this.flushing = false;
+  },
+  async unsend(it) {
+    const me = this.me(), to = it.to ? it.to.split(',') : this.friends.map((f) => f.uid);
+    await Promise.allSettled([me].concat(to).map((u) => Cloud.commit([fdel('users/' + u + '/inbox/p_' + it.pid)])));
+    this.items = this.items.filter((x) => x !== it); toast('Đã thu hồi ảnh'); this.paint();
+  },
+  async react(it, e) {
+    if (it.mine || !REACTS.includes(e)) return;
+    const me = this.me(), my = this.mine().my || (this.st.my = {});
+    const prev = my[it.pid]; my[it.pid] = e; this.save(); this.paint();
+    try { await Cloud.commit([fput('users/' + it.from + '/inbox/r_' + it.pid + '_' + me, { type: 'react', from: me, name: this.myName(), pid: it.pid, e })]); }
+    catch (err) { my[it.pid] = prev; this.save(); this.paint(); toast(cloudErr(err && err.message)); }
+  }
+};
+function feedPost(it) {
+  const img = it.thumb ? 'data:' + it.tt + ';base64,' + it.thumb : '', my = (Feed.st.my || {})[it.pid];
+  const ic = CI[it.icon] ? '<span class="pcat" style="background:' + it.color + '">' + svg(CI[it.icon], 13) + esc(it.cat) + '</span>' : '';
+  return '<article class="post">'
+    + '<button class="pimg" data-act="fzoom" data-id="' + esc(it.id) + '" style="background-image:url(' + img + ')" aria-label="Xem ảnh của ' + esc(it.name) + '">'
+    + (it.note ? '<span class="pcap">' + esc(it.note) + '</span>' : '') + (it.amt >= 0 ? '<span class="pamt' + (it.flow > 0 ? ' inc' : '') + '">' + (it.flow > 0 ? '+' : '') + money(it.amt) + '</span>' : '') + '</button>'
+    + '<div class="pmeta"><span class="av">' + esc((it.mine ? Feed.myName() : it.name).slice(0, 1).toUpperCase()) + '</span><b>' + (it.mine ? 'Bạn' : esc(it.name)) + '</b><span class="lbl">' + agoTxt(it.at) + '</span>' + ic + '</div>'
+    + (it.mine
+      ? '<div class="prow">' + (it.reacts.length ? '<span class="rgot">' + it.reacts.map((r) => r.e + ' ' + esc(r.name)).join(' · ') + '</span>' : '<span class="lbl">Chưa ai thả cảm xúc</span>') + '<button class="chip" data-act="funsend" data-id="' + esc(it.id) + '">Thu hồi</button></div>'
+      : '<div class="reacts">' + REACTS.map((e) => '<button class="' + (my === e ? 'on' : '') + '" data-act="freact" data-id="' + esc(it.id) + '" data-v="' + e + '" aria-label="Thả ' + e + '">' + e + '</button>').join('') + '</div>')
+    + '</article>';
+}
+function viewFriends() {
+  if (!Cloud.on()) return backHead('Bạn bè') + '<section class="glass card"><h2 class="sec">Xem chi tiêu cùng bạn bè</h2><p class="note">Giống Locket: bạn bè gửi ảnh khoản chi cho nhau, thả cảm xúc. Cần đăng nhập tài khoản để kết bạn.</p><button class="btn" data-act="elogin">Đăng nhập</button></section>';
+  const st = Feed.mine(), ok = Feed.okFriends(), sent = Feed.friends.filter((f) => f.st !== 'ok');
+  if (!Feed.loaded && !Feed.busy && !Feed.err) setTimeout(() => Feed.load(), 0);
+  const unseen = Feed.items.filter((i) => !i.mine);
+  if (unseen.length && unseen[0].at > (st.seen || 0)) { st.seen = unseen[0].at; Feed.save(); }
+  return backHead('Bạn bè')
+    + '<section class="glass card"><div class="row"><div class="col"><span class="lbl">Mã kết bạn của bạn</span><b class="fcode">' + (st.code ? esc(st.code) : '······') + '</b></div>'
+    + '<div class="row" style="gap:6px">' + (st.code ? '<button class="chip" data-act="fcopy">Sao chép</button>' : '') + '<button class="icb" data-act="freload" aria-label="Tải lại">' + svg('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', 20) + '</button></div></div>'
+    + '<button class="link" data-act="fname" style="border:0;padding:6px 0"><span class="t"><span class="lbl">Tên bạn bè thấy</span><b style="display:block">' + esc(Feed.myName()) + '</b></span>' + svg(IC.pen, 18) + '</button>'
+    + '<div class="row" style="gap:8px;margin-top:6px"><input class="inp fcodein" id="f-fcode" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="Mã của bạn bè" style="flex:1;min-width:0"><button class="btn" data-act="fadd" style="width:auto;padding:0 18px">Kết bạn</button></div>'
+    + (Feed.err ? '<p class="note warn" style="margin-top:8px">' + esc(Feed.err) + (/Rules|PERMISSION|từ chối/.test(Feed.err) ? '. Cần dán Rules mới cho phần Bạn bè trong Firebase.' : '') + '</p>' : '')
+    + (Feed.busy ? '<p class="note" style="margin-top:8px">Đang tải…</p>' : '') + '</section>'
+    + (Feed.reqs.length ? '<section class="glass card"><h2 class="sec">Lời mời kết bạn</h2>' + Feed.reqs.map((r, i) => '<div class="srow"><span><b>' + esc(r.name) + '</b> muốn kết bạn</span><span class="row" style="gap:6px"><button class="chip on" data-act="faccept" data-i="' + i + '">Đồng ý</button><button class="chip" data-act="fdecline" data-i="' + i + '">Bỏ qua</button></span></div>').join('') + '</section>' : '')
+    + '<section class="glass card"><div class="row"><h2 class="sec">Bạn bè</h2><span class="lbl">' + ok.length + ' người</span></div>'
+    + (ok.length || sent.length ? '<div class="chips">' + ok.map((f) => '<button class="chip" data-act="ffriend" data-id="' + esc(f.uid) + '"><span class="av sm">' + esc(f.name.slice(0, 1).toUpperCase()) + '</span>' + esc(f.name) + '</button>').join('') + sent.map((f) => '<button class="chip" data-act="ffriend" data-id="' + esc(f.uid) + '" style="opacity:.65">' + esc(f.name) + ' · đang chờ</button>').join('') + '</div>'
+      : '<p class="note">Gửi mã của bạn cho bạn bè, hoặc nhập mã của họ ở trên. Khi hai bên đã kết bạn, lúc ghi khoản có ảnh bạn bật “Gửi cho bạn bè” là ảnh hiện ở đây.</p>') + '</section>'
+    + (Feed.items.length ? '<div class="feed">' + Feed.items.map(feedPost).join('') + '</div>'
+      : Feed.loaded ? '<section class="glass card"><p class="note">Chưa có ảnh nào trong 30 ngày qua.' + (ok.length ? ' Khi bạn hoặc bạn bè ghi khoản có ảnh và chọn Gửi cho bạn bè, ảnh sẽ hiện ở đây.' : '') + '</p></section>' : '');
+}
+function feedStrip() {
+  if (!Cloud.on() || !Feed.loaded) return '';
+  const list = Feed.items.filter((i) => !i.mine && i.thumb).slice(0, 8), n = Feed.unseen();
+  if (!list.length && !Feed.reqs.length) return '';
+  return '<section class="glass card"><button class="row lnk" data-act="sub" data-page="friends" style="padding:0"><h2 class="sec" style="margin:0">Bạn bè' + (n ? ' <span class="nbadge">' + n + ' mới</span>' : '') + (Feed.reqs.length ? ' <span class="nbadge">' + Feed.reqs.length + ' lời mời</span>' : '') + '</h2>' + svg(IC.right, 18) + '</button>'
+    + (list.length ? '<div class="fstrip">' + list.map((it) => '<button data-act="sub" data-page="friends" style="background-image:url(data:' + it.tt + ';base64,' + it.thumb + ')"><span>' + esc(it.name) + '</span></button>').join('') + '</div>' : '') + '</section>';
+}
+function shareHtml(d) {
+  if (!Cloud.on() || !(Feed.st.nf > 0) || !d.pics.length) return '';
+  return '<button class="switchrow" data-act="sharet"><span><b>Gửi ảnh cho bạn bè</b><span class="lbl" style="display:block">' + Feed.st.nf + ' bạn sẽ thấy ảnh này ở mục Bạn bè</span></span><span class="switch' + (d.share ? ' on' : '') + '"><i></i></span></button>'
+    + (d.share ? '<div class="chips" style="margin:-6px 0 14px"><button class="chip' + (d.shareAmt ? ' on' : '') + '" data-act="shareamt">' + (d.shareAmt ? '✓ ' : '') + 'Hiện số tiền</button><span class="lbl" style="align-self:center">' + (d.shareAmt ? 'Bạn bè thấy cả số tiền' : 'Chỉ gửi ảnh và ghi chú') + '</span></div>' : '');
+}
+
+/* ================= phone reminders (APK) ================= */
+const canNotify = () => !!(AND && typeof AND.setReminders === 'function');
+const notifyOn = () => { try { return localStorage.getItem('mw-notify') === '1'; } catch (e) { return false; } };
+const notifyAsked = () => { try { return localStorage.getItem('mw-notify') !== null; } catch (e) { return true; } };
+function setNotify(on) { try { localStorage.setItem('mw-notify', on ? '1' : '0'); } catch (e) {} syncReminders(); }
+function buildReminders() {
+  const out = [], now = Date.now();
+  const at = (k, h, back) => { const d = pkey(k); d.setDate(d.getDate() - (back || 0)); d.setHours(h, 0, 0, 0); return d.getTime(); };
+  const push = (key, t, title, text) => { if (t > now + 60000 && t < now + 70 * 864e5) out.push({ key, at: t, title, text }); };
+  for (const b of bills()) {
+    const nb = Object.assign({}, b);
+    for (let i = 0; i < 3; i++) {
+      push('b' + b.id + nb.next + 'a', at(nb.next, 9, 1), 'Mai đến hạn: ' + b.name, money(b.amount) + ' · ' + cycleName(b.cycle).toLowerCase() + '. Trả xong thì mở app bấm Đã trả.');
+      push('b' + b.id + nb.next + 'b', at(nb.next, 8, 0), 'Hôm nay đến hạn: ' + b.name, money(b.amount) + '. Chạm để mở My Wallet.');
+      advance(nb);
+    }
+  }
+  for (const x of openSavings()) {
+    const f = saveInfo(x), nm = /^s[oổ]\b/i.test(fold(x.name)) || /^sổ/i.test(x.name) ? x.name : 'Sổ ' + x.name;
+    if (!f.mat) continue;
+    push('s' + x.id + f.mat + 'a', at(f.mat, 9, 3), nm + ' còn 3 ngày đáo hạn', 'Đáo hạn ' + shortDate(f.mat) + ', lãi dự kiến ' + money(Math.round(f.atMat)) + '.');
+    push('s' + x.id + f.mat + 'b', at(f.mat, 8, 0), nm + ' đáo hạn hôm nay', 'Gốc ' + money(f.P) + ' + lãi khoảng ' + money(Math.round(f.atMat)) + '. Mở app để tất toán hoặc gửi tiếp.');
+  }
+  return out.sort((a, b) => a.at - b.at).slice(0, 48);
+}
+function syncReminders() {
+  if (!canNotify()) return;
+  const js = JSON.stringify(notifyOn() ? buildReminders() : []);
+  if (js === S.remSent) return;
+  S.remSent = js;
+  try { AND.setReminders(js); } catch (e) {}
+}
+function toggleNotify() {
+  if (notifyOn()) { setNotify(false); render(); toast('Đã tắt thông báo nhắc'); return; }
+  window.onNotifyPerm = (ok) => {
+    setNotify(!!ok); render();
+    toast(ok ? 'Đã bật. App sẽ nhắc trước 1 ngày và đúng ngày đến hạn' : 'Điện thoại chưa cho phép thông báo. Vào Cài đặt > Ứng dụng > My Wallet > Thông báo để bật');
+  };
+  if (typeof AND.askNotify === 'function') AND.askNotify(); else window.onNotifyPerm(true);
+}
+
+/* ================= receipt OCR (APK) ================= */
+const canOcr = () => !!(AND && typeof AND.ocr === 'function');
+const blobB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+async function runOcr(auto) {
+  const d = S.draft;
+  if (!d || !canOcr() || S.ocrBusy) return;
+  const p = d.pics[d.sel || 0];
+  if (!p || !p.photo) { if (!auto) toast('Chưa có ảnh để đọc'); return; }
+  S.ocrBusy = true;
+  const tok = S.ocrTok = uid(), b = $('[data-act="ocr"]');
+  if (b) { b.disabled = true; b.lastChild.textContent = 'Đang đọc…'; }
+  const done = (json, err) => {
+    if (tok !== S.ocrTok) return;
+    S.ocrTok = null; S.ocrBusy = false; clearTimeout(S.ocrT);
+    if (S.draft !== d) return;
+    let o = null;
+    try { o = json ? JSON.parse(json) : null; } catch (e) {}
+    const r = o ? parseReceipt(o) : null;
+    if (!r || !r.cands.length) { d.ocr = { none: 1 }; if (!auto || err) toast(err ? 'Không đọc được ảnh: ' + err : 'Không thấy số tiền nào trên ảnh'); renderEntry(); return; }
+    d.ocr = r;
+    if (!d.amount || !auto) d.amount = r.cands[0];
+    renderEntry();
+    toast('Đọc được ' + money(r.cands[0]) + (r.store ? ' · ' + r.store : '') + '. Kiểm tra lại nhé');
+  };
+  window.onOcr = done;
+  S.ocrT = setTimeout(() => done(null, 'quá lâu'), 30000);
+  try { AND.ocr(await blobB64(p.photo)); } catch (e) { done(null, 'lỗi đọc ảnh'); }
+}
+const OCR_KEYS = [
+  [/khach (can|phai) (tra|thanh toan)|tong (cong )?thanh toan|can thanh toan|phai thanh toan|tong so tien thanh toan/, 9],
+  [/tong cong|grand total|tong tien thanh toan|total amount|amount due/, 8],
+  [/tong tien|thanh toan|total/, 6],
+  [/thanh tien|so tien|amount|tong/, 4]
+];
+const OCR_SKIP = /tien khach dua|khach dua|tien mat nhan|tien thua|tra lai|tien thoi|change|cash|giam gia|chiet khau|discount|khuyen mai|vat|thue|tax|tel|dien thoai|hotline|sdt|dt:|mst|ma so thue|so hd|so hoa don|invoice no|ma don|ma gd|stk|tai khoan|so tk|ngay|date|gio|time|ban so|quay|ca:|seri|serial/;
+function ocrNums(t) {
+  const out = [], s = t.replace(/[oO](?=\d{2})/g, '0');
+  const re = /(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]\d{1,2}(?!\d))?\s*(k|đ|d|vnd|vnđ|₫|dong)?/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    const raw = m[1], grouped = /[.,\s]/.test(raw);
+    let v = +raw.replace(/[.,\s]/g, '');
+    if (m[2] && /^k$/i.test(m[2])) v *= 1000;
+    if (!grouped && !m[2] && (raw.length > 9 || (raw.length === 4 && v >= 1900 && v <= 2100) || /^0\d{8,}/.test(raw))) continue;
+    if (v >= 1000 && v <= 200000000 && (grouped || m[2] || raw.length >= 4)) out.push({ v, cur: !!m[2] });
+  }
+  return out;
+}
+function parseReceipt(o) {
+  const L = (o.lines || []).filter((l) => l && l.t).map((l) => ({ t: String(l.t), f: fold(String(l.t)).toLowerCase(), x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 12 }));
+  L.forEach((l) => { l.cy = l.y + l.h / 2; });
+  const sameRow = (a, b) => a !== b && Math.abs(a.cy - b.cy) < Math.max(a.h, b.h) * 0.7 && b.x > a.x;
+  const scored = [];
+  for (const l of L) {
+    if (OCR_SKIP.test(l.f)) continue;
+    const k = OCR_KEYS.find((k) => k[0].test(l.f));
+    if (!k) continue;
+    let ns = ocrNums(l.t);
+    if (!ns.length) { const right = L.filter((b) => sameRow(l, b)).sort((a, b) => a.x - b.x); for (const b of right) { ns = ocrNums(b.t); if (ns.length) break; } }
+    if (!ns.length) { const below = L.filter((b) => b.y > l.y && b.y - l.y < l.h * 2.2 && Math.abs(b.x - l.x) < Math.max(l.w, 120)).sort((a, b) => a.y - b.y)[0]; if (below) ns = ocrNums(below.t); }
+    if (ns.length) scored.push({ v: ns[ns.length - 1].v, s: k[1], y: l.y });
+  }
+  scored.sort((a, b) => b.s - a.s || b.y - a.y);
+  const all = [];
+  for (const l of L) if (!OCR_SKIP.test(l.f)) for (const n of ocrNums(l.t)) all.push(n.v);
+  all.sort((a, b) => b - a);
+  const cands = [];
+  for (const v of scored.map((x) => x.v).concat(all)) if (!cands.includes(v) && cands.length < 4) cands.push(v);
+  const top = L.slice().sort((a, b) => a.y - b.y).slice(0, 5).find((l) => !OCR_KEYS.some((k) => k[0].test(l.f)) && !ocrNums(l.t).length && (l.t.match(/\p{L}/gu) || []).length >= 3 && !/hoa don|phieu|receipt|bill|dia chi|tel|dt|www|http|mst|^so\b|ngay|thu ngan|ban\b|chao mung|welcome|cam on/.test(l.f) && l.t.length <= 40);
+  return { cands, store: top ? top.t.trim().replace(/\s+/g, ' ') : '' };
+}
+function ocrHtml(d) {
+  const o = d.ocr;
+  if (!o || o.none || !o.cands) return '';
+  return '<div class="ocrbox"><span class="lbl">Đọc từ ảnh hoá đơn</span><div class="chips">' + o.cands.map((v) => '<button class="chip' + (v === d.amount ? ' on' : '') + '" data-act="ocrv" data-v="' + v + '">' + money(v) + '</button>').join('')
+    + (o.store && fold(d.note).toLowerCase() !== fold(o.store).toLowerCase() ? '<button class="chip" data-act="ocrnote">' + svg(IC.pen, 15) + 'Ghi chú: ' + esc(o.store) + '</button>' : '') + '</div></div>';
+}
+
+/* ================= monthly recap image ================= */
+function svgImg(path, color) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => res(im); im.onerror = () => res(null);
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="' + color + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>');
+  });
+}
+function recapData(Y, M) {
+  const list = monthEntries(Y, M).filter((e) => !e.excl), t = totals(list), pv = new Date(Y, M - 1, 1), prev = totals(monthEntries(pv.getFullYear(), pv.getMonth())).chi;
+  const by = new Map();
+  for (const e of list) { const c = catOf(e.cat); if (c.type !== 'chi') continue; by.set(c.root.id, (by.get(c.root.id) || 0) + e.amount); }
+  const top = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, v]) => ({ c: catOf(id), v, p: t.chi ? Math.round(v / t.chi * 100) : 0 }));
+  const days = new Map();
+  for (const e of list) if (typeOf(e) === 'chi') days.set(e.date, (days.get(e.date) || 0) + e.amount);
+  const big = [...days.entries()].sort((a, b) => b[1] - a[1])[0];
+  const withPic = monthEntries(Y, M).filter((e) => e.photo).sort((a, b) => b.amount - a.amount);
+  const pics = withPic.slice(0, 9).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  return { Y, M, t, prev, top, big, pics, n: list.length, nPics: monthEntries(Y, M).reduce((a, e) => a + picsOf(e).filter((p) => p.photo).length, 0) };
+}
+async function drawRecap(Y, M) {
+  const D = recapData(Y, M), W = 1080, H = 1920, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  try { await Promise.all(['700 60px "Be Vietnam Pro"', '600 40px "Be Vietnam Pro"', '600 90px "Playfair Display"'].map((f) => document.fonts.load(f))); } catch (e) {}
+  const F = (w, s, fam) => w + ' ' + s + 'px ' + (fam === 'p' ? '"Playfair Display", Georgia, serif' : '"Be Vietnam Pro", system-ui, sans-serif');
+  let g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#2a2552'); g.addColorStop(0.45, '#6b4a86'); g.addColorStop(0.78, '#c4708f'); g.addColorStop(1, '#e598ab');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // drifting petals
+  let sd = Y * 13 + M;
+  const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  for (let i = 0; i < 46; i++) {
+    const px = r() * W, py = r() * H, s = 8 + r() * 16;
+    x.save(); x.translate(px, py); x.rotate(r() * 6.3); x.globalAlpha = 0.18 + r() * 0.3; x.fillStyle = r() > 0.5 ? '#ffd3df' : '#f4a7bd';
+    x.beginPath(); x.moveTo(0, s); x.quadraticCurveTo(-s * 1.1, -s * 0.1, -s * 0.45, -s); x.lineTo(0, -s * 0.7); x.lineTo(s * 0.45, -s); x.quadraticCurveTo(s * 1.1, -s * 0.1, 0, s); x.fill(); x.restore();
+  }
+  x.globalAlpha = 1;
+  x.fillStyle = '#ffffff'; x.textBaseline = 'alphabetic';
+  x.font = F(600, 32); x.globalAlpha = 0.8; x.fillText('MY WALLET · TỔNG KẾT THÁNG', 80, 130); x.globalAlpha = 1;
+  x.font = F(600, 110, 'p'); x.fillText('Tháng ' + (M + 1), 80, 250);
+  const tw = x.measureText('Tháng ' + (M + 1)).width;
+  x.font = F(500, 54, 'p'); x.globalAlpha = 0.8; x.fillText(String(Y), 80 + tw + 26, 250); x.globalAlpha = 1;
+  const rr = (X, Yy, w, h, rad) => { x.beginPath(); x.moveTo(X + rad, Yy); x.arcTo(X + w, Yy, X + w, Yy + h, rad); x.arcTo(X + w, Yy + h, X, Yy + h, rad); x.arcTo(X, Yy + h, X, Yy, rad); x.arcTo(X, Yy, X + w, Yy, rad); x.closePath(); };
+  // photo collage: at most 6, fills a 920×600 area
+  const top0 = 310, areaW = W - 160, areaH = 600, pics = D.pics.slice(0, 6), n = pics.length, cols = n <= 1 ? 1 : n === 2 || n === 4 ? 2 : 3, rows = Math.max(1, Math.ceil(n / cols)), gap = 18;
+  const cw = (areaW - gap * (cols - 1)) / cols, ch = Math.min(cw * 1.25, (areaH - gap * (rows - 1)) / rows), gridH = ch * rows + gap * (rows - 1);
+  if (n) {
+    for (let i = 0; i < n; i++) {
+      const e = pics[i], row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), rowW = inRow * cw + (inRow - 1) * gap;
+      const cx = (W - rowW) / 2 + (i % cols) * (cw + gap), cy = top0 + row * (ch + gap);
+      try {
+        const bm = await createImageBitmap(e.photo), s = Math.max(cw / bm.width, ch / bm.height), w = bm.width * s, h = bm.height * s;
+        x.save(); rr(cx, cy, cw, ch, 30); x.clip(); x.drawImage(bm, cx + (cw - w) / 2, cy + (ch - h) / 2, w, h);
+        const sh = x.createLinearGradient(0, cy + ch * 0.62, 0, cy + ch); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.6)');
+        x.fillStyle = sh; x.fillRect(cx, cy, cw, ch);
+        x.fillStyle = '#fff'; x.font = F(700, Math.round(Math.min(56, cw / 6.5))); x.fillText(short(e.amount), cx + 22, cy + ch - 24);
+        x.restore(); bm.close && bm.close();
+      } catch (err) {}
+    }
+  } else {
+    x.save(); rr(80, top0, areaW, 260, 36); x.fillStyle = 'rgba(255,255,255,0.12)'; x.fill(); x.restore();
+    x.fillStyle = '#fff'; x.font = F(500, 38); x.textAlign = 'center'; x.fillText('Tháng này chưa có ảnh nào', W / 2, top0 + 145); x.textAlign = 'left';
+  }
+  // totals card
+  let y = top0 + (n ? gridH : 260) + 44;
+  x.save(); rr(60, y, W - 120, 300, 44); x.fillStyle = 'rgba(255,255,255,0.92)'; x.fill(); x.restore();
+  x.fillStyle = '#5f5573'; x.font = F(600, 34); x.fillText('Đã chi', 110, y + 72);
+  x.fillStyle = '#2a2238'; x.font = F(700, 92); x.fillText(money(D.t.chi), 106, y + 168);
+  x.font = F(600, 32); x.fillStyle = '#23774a'; x.fillText('Thu +' + money(D.t.thu), 110, y + 230);
+  const bal = D.t.thu - D.t.chi;
+  x.fillStyle = bal >= 0 ? '#23774a' : '#c62828'; x.textAlign = 'right'; x.fillText((bal >= 0 ? 'Dư +' : 'Hụt −') + money(Math.abs(bal)), W - 110, y + 230); x.textAlign = 'left';
+  x.fillStyle = '#5f5573'; x.font = F(500, 28);
+  x.fillText(D.prev ? (() => { const d = Math.round((D.t.chi - D.prev) / D.prev * 100); return d > 0 ? 'Chi nhiều hơn tháng trước ' + d + '%' : d < 0 ? 'Chi ít hơn tháng trước ' + (-d) + '%' : 'Chi bằng tháng trước'; })() : D.n + ' khoản ghi chép', 110, y + 274);
+  y += 300 + 76;
+  // top groups
+  x.fillStyle = '#ffffff'; x.font = F(700, 40); x.fillText('Chi nhiều nhất', 80, y); y += 26;
+  for (const it of D.top) {
+    x.save(); rr(60, y, W - 120, 108, 32); x.fillStyle = 'rgba(255,255,255,0.17)'; x.fill(); x.restore();
+    x.fillStyle = it.c.color; x.beginPath(); x.arc(124, y + 54, 34, 0, 7); x.fill();
+    const ic = await svgImg(CI[it.c.icon] || CI.dots, '#ffffff'); if (ic) x.drawImage(ic, 102, y + 32, 44, 44);
+    x.fillStyle = '#fff'; x.font = F(600, 36); x.fillText(it.c.name.length > 18 ? it.c.name.slice(0, 17) + '…' : it.c.name, 180, y + 67);
+    x.textAlign = 'right'; x.font = F(700, 36); x.fillText(money(it.v), W - 100, y + 52); x.font = F(500, 26); x.globalAlpha = 0.85; x.fillText(it.p + '% tổng chi', W - 100, y + 88); x.globalAlpha = 1; x.textAlign = 'left';
+    y += 122;
+  }
+  if (!D.top.length) { x.fillStyle = '#fff'; x.font = F(500, 34); x.fillText('Chưa có khoản chi nào', 80, y + 60); y += 110; }
+  // facts
+  const facts = [D.n + ' khoản · ' + D.nPics + ' ảnh'].concat(D.big ? ['Chi nhiều nhất ngày ' + +D.big[0].slice(8) + '/' + (M + 1) + ': ' + short(D.big[1])] : []);
+  x.fillStyle = '#ffffff'; x.font = F(500, 30); x.globalAlpha = 0.92;
+  x.fillText(facts.join('  ·  '), 80, Math.min(H - 140, y + 40)); x.globalAlpha = 1;
+  x.globalAlpha = 0.75; x.font = F(600, 30); x.textAlign = 'center'; x.fillText('My Wallet', W / 2, H - 64); x.textAlign = 'left'; x.globalAlpha = 1;
+  return cv;
+}
+async function openRecap(Y, M) {
+  openSheet('<h2>Tổng kết tháng ' + (M + 1) + '/' + Y + '</h2><div class="recapbox"><div class="pendph">Đang vẽ ảnh tổng kết…</div></div>', 'u');
+  const cv = await drawRecap(Y, M), url = cv.toDataURL('image/png');
+  S.recap = { url, name: 'my-wallet-thang-' + (M + 1) + '-' + Y + '.png' };
+  const box = $('.recapbox');
+  if (!box) return;
+  box.innerHTML = '<img src="' + url + '" alt="Ảnh tổng kết tháng ' + (M + 1) + '">';
+  box.insertAdjacentHTML('afterend', (AND && typeof AND.shareImage === 'function' ? '<div class="twin" style="margin-top:12px"><button class="btn" data-act="recapsave">Lưu ảnh</button><button class="btn ghost" data-act="recapshare">Chia sẻ</button></div>' : '<button class="btn" data-act="recapsave" style="margin-top:12px">Lưu ảnh</button>') + '<p class="note" style="margin-top:8px">Ảnh khổ dọc như story, đăng Messenger, Zalo, Instagram vừa khít.</p>');
+}
+function saveRecap(share) {
+  const R = S.recap;
+  if (!R) return;
+  const b64 = R.url.split(',')[1];
+  if (AND) {
+    if (share && typeof AND.shareImage === 'function') { AND.shareImage(R.name, b64); return; }
+    if (typeof AND.saveImage === 'function') { toast(AND.saveImage(R.name, b64) ? 'Đã lưu ảnh vào thư viện (album Pictures/MyWallet)' : 'Không lưu được ảnh'); return; }
+    toast('Cập nhật bản APK mới để lưu ảnh'); return;
+  }
+  const a = document.createElement('a'); a.href = R.url; a.download = R.name; document.body.appendChild(a); a.click(); a.remove();
+  toast('Đã lưu ' + R.name);
+}
+
+/* ================= savings goals ================= */
+const goals = () => S.settings.goals || (S.settings.goals = []);
+const GOAL_ICONS = ['piggy', 'house', 'car', 'plane', 'phone', 'laptop', 'gift', 'heart', 'book', 'cap', 'baby', 'paw', 'shirt', 'star', 'award', 'coins'];
+function goalSaved(g, m) { return g.link && accById(g.link) ? Math.max(0, (m || balances()).get(g.link) || 0) : Math.max(0, +g.saved || 0); }
+function goalInfo(g, m) {
+  const saved = goalSaved(g, m), target = Math.max(1, +g.target || 1), frac = Math.min(1, saved / target), left = Math.max(0, target - saved);
+  let need = null, days = null;
+  if (g.deadline && left > 0) {
+    days = dayDiff(new Date(), pkey(g.deadline));
+    const months = Math.max(1, days / 30.4);
+    need = Math.ceil((days > 0 ? left / months : left) / 1000) * 1000;
+  }
+  return { saved, target, frac, left, need, days, done: saved >= target };
+}
+function goalRow(g, m, i) {
+  const f = goalInfo(g, m);
+  const sub = f.done ? '<span class="due ok">Đã đạt mục tiêu</span>' : f.days !== null ? (f.days < 0 ? '<span class="due over">Quá hạn ' + (-f.days) + ' ngày</span>' : '<span class="due ' + (f.days <= 30 ? 'soon' : 'ok') + '">Còn ' + f.days + ' ngày · ~' + short(f.need) + '/tháng</span>') : '<span class="lbl">Còn thiếu ' + short(f.left) + '</span>';
+  return '<button class="brow" style="--i:' + i + '" data-act="goal" data-id="' + g.id + '">' + '<span class="ci" style="background:' + (g.color || '#e2557f') + '">' + svg(CI[g.icon] || CI.piggy, 20) + '</span>'
+    + '<span class="bmain"><span class="row"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(g.name) + '</b><b class="' + (f.done ? 'inc' : '') + '">' + Math.round(f.frac * 100) + '%</b></span>'
+    + '<span class="bbar"><i style="width:' + (f.frac * 100).toFixed(1) + '%;background:' + (f.done ? 'var(--inc)' : g.color || 'var(--acc)') + '"></i></span>'
+    + '<span class="row lbl"><span>' + short(f.saved) + ' / ' + short(f.target) + (g.link && accById(g.link) ? ' · ' + esc(accById(g.link).name) : '') + '</span>' + sub + '</span></span></button>';
+}
+function goalsCard(home) {
+  const gs = goals().filter((g) => !home || !g.hide), m = balances();
+  if (home && !gs.length) return '';
+  return '<section class="glass card"><div class="row"><h2 class="sec">Mục tiêu tiết kiệm</h2>' + (home ? '<button class="chip" data-act="sub" data-page="wallets" style="min-height:34px;padding:4px 12px">Tất cả</button>' : '') + '</div>'
+    + (gs.length ? '<div>' + gs.slice(0, home ? 3 : 99).map((g, i) => goalRow(g, m, i)).join('') + '</div>' : '<p class="note">Đặt mục tiêu như “Mua xe 30tr” hay “Du lịch Đà Lạt 8tr”, app theo dõi đã để dành được bao nhiêu và mỗi tháng cần để thêm bao nhiêu.</p>')
+    + (home ? '' : '<button class="btn ghost" data-act="goalnew">' + svg(IC.plus, 18, 2) + 'Thêm mục tiêu</button>') + '</section>';
+}
+function openGoal(id, anim) {
+  const g = goals().find((x) => x.id === id);
+  if (!g) return;
+  S.goalId = id;
+  const f = goalInfo(g), linked = g.link && accById(g.link);
+  openSheet('<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:12px"><span class="ci lg" style="background:' + (g.color || '#e2557f') + '">' + svg(CI[g.icon] || CI.piggy, 23) + '</span><div class="col" style="min-width:0;flex:1"><h2 style="margin:0">' + esc(g.name) + '</h2><span class="lbl">' + (linked ? 'Theo dõi số dư ' + esc(linked.name) : 'Tự nhập số tiền đã để dành') + '</span></div><button class="icb" data-act="goaledit" aria-label="Sửa mục tiêu">' + svg(IC.pen, 20) + '</button></div>'
+    + '<div class="goalring" style="--p:' + (f.frac * 100).toFixed(1) + ';--c:' + (f.done ? 'var(--inc)' : g.color || 'var(--acc)') + '"><div><b>' + Math.round(f.frac * 100) + '%</b><span class="lbl">' + (f.done ? 'Đã đạt!' : 'còn ' + short(f.left)) + '</span></div></div>'
+    + '<div class="twin" style="margin:12px 0 8px"><div class="mini"><span class="lbl">Đã để dành</span><b class="inc">' + money(f.saved) + '</b></div><div class="mini"><span class="lbl">Mục tiêu</span><b>' + money(f.target) + '</b></div></div>'
+    + (g.deadline ? '<div class="mini" style="margin-bottom:12px"><span class="lbl">Hạn ' + shortDate(g.deadline) + (f.days !== null ? (f.days >= 0 ? ' · còn ' + f.days + ' ngày' : ' · đã quá hạn') : '') + '</span><b style="white-space:normal">' + (f.done ? 'Hoàn thành trước hạn' : f.need !== null ? 'Cần để dành khoảng ' + money(f.need) + ' mỗi tháng' : '') + '</b></div>' : '')
+    + (f.done ? '' : linked ? '<button class="btn" data-act="transfer" data-to="' + g.link + '">' + svg(IC.swap, 18) + 'Chuyển tiền vào ' + esc(linked.name) + '</button>'
+      : '<label class="field"><span>Thêm tiền vừa để dành</span><div class="moneywrap"><input class="inp money inc" id="f-oadd" inputmode="numeric" autocomplete="off" placeholder="0"><span class="cur">đ</span></div></label><button class="btn" data-act="goaladd">' + svg(IC.plus, 18, 2) + 'Thêm vào mục tiêu</button>')
+    + '<button class="btn danger" data-act="goaldel" style="margin-top:8px">Xoá mục tiêu</button>', anim || 'u');
+}
+function openGoalEdit(g) {
+  S.odraft = g ? { id: g.id, name: g.name, amount: +g.target || 0, saved: +g.saved || 0, deadline: g.deadline || '', link: g.link || '', icon: g.icon || 'piggy', color: g.color || '#e2557f' }
+    : { id: null, name: '', amount: 0, saved: 0, deadline: '', link: '', icon: 'piggy', color: '#e2557f' };
+  renderGoalEdit('u');
+}
+function renderGoalEdit(anim) {
+  const d = S.odraft, accs = liveWallets().concat(openSavings()), m = balances();
+  openSheet('<h2>' + (d.id ? 'Sửa mục tiêu' : 'Mục tiêu mới') + '</h2>'
+    + '<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:14px"><span class="ci lg" style="background:' + d.color + '">' + svg(CI[d.icon] || CI.piggy, 23) + '</span><input class="inp" id="f-oname" maxlength="40" placeholder="Ví dụ: Mua xe máy" value="' + esc(d.name) + '" style="flex:1"></div>'
+    + '<label class="field"><span>Số tiền cần có</span><div class="moneywrap"><input class="inp money" id="f-oamt" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (d.amount ? num(d.amount) : '') + '"><span class="cur">đ</span></div></label>'
+    + '<label class="field"><span>Hạn (không bắt buộc)</span><input class="inp" type="date" id="f-odl" value="' + d.deadline + '" min="' + dkey(new Date()) + '"></label>'
+    + '<div class="field"><span>Theo dõi tiền đã để dành bằng</span>' + accChips('olink', d.link, accs, m, '<button class="chip' + (!d.link ? ' on' : '') + '" data-act="olink" data-id="">Tự nhập số tiền</button>') + '<span class="lbl">Chọn một ví hoặc sổ tiết kiệm dành riêng cho mục tiêu này thì app tự lấy số dư của nó. Không có thì tự nhập.</span></div>'
+    + (d.link ? '' : '<label class="field"><span>Đã để dành được</span><div class="moneywrap"><input class="inp money inc" id="f-osaved" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (d.saved ? num(d.saved) : '') + '"><span class="cur">đ</span></div></label>')
+    + '<div class="field"><span>Biểu tượng</span><div class="icongrid">' + GOAL_ICONS.filter((k) => CI[k]).map((k) => '<button class="' + (d.icon === k ? 'on' : '') + '" data-act="oicon" data-v="' + k + '" aria-label="' + k + '">' + svg(CI[k], 20) + '</button>').join('') + '</div></div>'
+    + '<div class="field"><span>Màu</span><div class="colors">' + COLORS.concat(['#e2557f']).map((c) => '<button class="' + (d.color === c ? 'on' : '') + '" style="background:' + c + '" data-act="ocolor" data-v="' + c + '" aria-label="Màu ' + c + '"></button>').join('') + '</div></div>'
+    + '<button class="btn" data-act="goalsave">' + (d.id ? 'Lưu' : 'Tạo mục tiêu') + '</button>', anim);
+}
+function saveGoal() {
+  const d = S.odraft;
+  d.name = d.name.trim();
+  if (!d.name) { toast('Đặt tên cho mục tiêu nhé'); return; }
+  if (!d.amount) { toast('Nhập số tiền cần có'); return; }
+  const g = d.id ? goals().find((x) => x.id === d.id) : { id: 'g' + uid(), created: dkey(new Date()) };
+  Object.assign(g, { name: d.name, target: d.amount, deadline: d.deadline || '', link: d.link || '', saved: d.link ? +g.saved || 0 : d.saved, icon: d.icon, color: d.color });
+  if (!d.id) goals().push(g);
+  saveSettings(); render();
+  openGoal(g.id, 'l');
+  toast('Đã lưu mục tiêu ' + g.name);
+}
+function addToGoal() {
+  const g = goals().find((x) => x.id === S.goalId), x = $('#f-oadd'), v = x ? digits(x.value) : 0;
+  if (!v) { toast('Nhập số tiền vừa để dành'); if (x) x.focus(); return; }
+  const was = goalInfo(g).done;
+  g.saved = (+g.saved || 0) + v;
+  saveSettings(); render(); openGoal(g.id, 'l');
+  toast(!was && goalInfo(g).done ? 'Chúc mừng! Đã đạt mục tiêu ' + g.name : 'Đã thêm ' + money(v) + ' vào ' + g.name);
+}
+function deleteGoal(btn) {
+  if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Bấm lần nữa để xoá mục tiêu'; return; }
+  S.settings.goals = goals().filter((x) => x.id !== S.goalId);
+  saveSettings(); closeSheet(); render(); toast('Đã xoá mục tiêu');
+}
+
 /* ================= wallets & savings: views ================= */
 function walletRow(a, m, i) {
   const b = m.get(a.id) || 0;
@@ -698,6 +1247,7 @@ function viewWallets() {
     + '<section class="glass card"><div class="row"><h2 class="sec">Các ví</h2><span class="lbl">Bấm để xem, điều chỉnh</span></div><div>' + ws.map((w, i) => walletRow(w, m, i)).join('') + '</div>'
     + (ws.length === 1 ? '<p class="note">Thêm ví cho tài khoản ngân hàng, MoMo, thẻ tín dụng… Mỗi khoản chi/thu sẽ chọn được ví, app tự tính số dư từng ví và tổng.</p>' : '')
     + (arch.length ? '<button class="link" data-act="togglearch" style="border:0;color:var(--sub);font-weight:600">' + svg(S.showArch ? IC.eyeoff : IC.eye, 20) + '<span class="t">' + (S.showArch ? 'Ẩn' : 'Xem') + ' ' + arch.length + ' ví đã lưu trữ</span></button>' + (S.showArch ? '<div style="opacity:.7">' + arch.map((w, i) => walletRow(w, m, i)).join('') + '</div>' : '') : '') + '</section>'
+    + goalsCard(false)
     + '<section class="glass card"><div class="row"><h2 class="sec">Sổ tiết kiệm</h2>' + (open.length ? '<span class="lbl">Lãi dự kiến <b class="inc">' + money(interest) + '</b></span>' : '') + '</div>'
     + (open.length ? '<div>' + open.map((x, i) => saveRow(x, m, i)).join('') + '</div>' : '<p class="note">Ghi lại các sổ tiết kiệm ở ngân hàng: số tiền gửi, lãi suất, kỳ hạn. App tự tính tiền lãi, ngày đáo hạn và nhắc khi sắp đến hạn.</p>')
     + '<button class="btn" data-act="savenew">' + svg(IC.plus, 18, 2) + 'Mở sổ tiết kiệm</button>'
@@ -1121,7 +1671,7 @@ async function deleteSaving(btn) {
   toast('Đã xoá sổ tiết kiệm');
 }
 
-const VIEWS = { home: viewHome, list: viewList, budget: viewBudget, stats: viewStats, set: viewSettings, cats: viewCats, bills: viewBills, loans: viewLoans, wallets: viewWallets };
+const VIEWS = { friends: viewFriends, home: viewHome, list: viewList, budget: viewBudget, stats: viewStats, set: viewSettings, cats: viewCats, bills: viewBills, loans: viewLoans, wallets: viewWallets };
 const TAB_IDX = { home: 0, list: 1, budget: 3, stats: 4 };
 const MAIN = ['home', 'list', 'budget', 'stats'];
 const SUBS = ['set', 'cats', 'bills', 'loans', 'wallets'];
@@ -1136,6 +1686,7 @@ function animate(el, a) {
 }
 function render(anim) {
   syncDaily();
+  S.mood = updateScene(); syncReminders();
   const v = $('#view');
   v.innerHTML = VIEWS[S.tab]();
   animate(v, anim);
@@ -1195,7 +1746,7 @@ function closeSheet(fromPop) {
   setTimeout(() => { if (!S.sheetOpen) root.innerHTML = ''; }, 280);
   if (S.draftUrl) { URL.revokeObjectURL(S.draftUrl); S.draftUrl = null; }
   (S.draftUrls || []).forEach((u) => URL.revokeObjectURL(u)); S.draftUrls = [];
-  S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.adraft = null; S.wdraft = null; S.sdraft = null; S.tdraft = null; S.qdraft = null; S.rdraft = null; S.fdraft = null; S.afterSave = null;
+  S.draft = null; S.bdraft = null; S.cdraft = null; S.gdraft = null; S.adraft = null; S.wdraft = null; S.sdraft = null; S.tdraft = null; S.qdraft = null; S.rdraft = null; S.fdraft = null; S.odraft = null; S.afterSave = null;
   if (!fromPop && history.state && history.state.sheet) { S.skipPop = true; history.back(); }
 }
 window.addEventListener('popstate', () => {
@@ -1226,7 +1777,7 @@ function openDay(key) {
 function openEntry(e, preset) {
   const now = new Date(), p = preset || {};
   const cat = e.cat || p.cat || lastCat(p.type || 'chi');
-  S.draft = { id: e.id || null, wallet: e.id ? accId(e.wallet) : accById(p.wallet) ? p.wallet : defWallet(), excl: !!e.excl, amount: e.amount || p.amount || 0, cat, note: e.note || '', who: e.who || p.who || '', date: e.date || S.pendingDate || dkey(now), time: e.time || hhmm(now), pics: picsOf(e), sel: 0, created: e.created || Date.now(), src: e.src };
+  S.draft = { id: e.id || null, wallet: e.id ? accId(e.wallet) : accById(p.wallet) ? p.wallet : defWallet(), excl: !!e.excl, amount: e.amount || p.amount || 0, cat, note: e.note || '', who: e.who || p.who || '', date: e.date || S.pendingDate || dkey(now), time: e.time || hhmm(now), pics: picsOf(e), sel: 0, created: e.created || Date.now(), src: e.src, splitId: e.split || null, split: null, share: !!Feed.st.share && !e.id, shareAmt: Feed.st.amt !== false };
   renderEntry('u');
 }
 function renderEntry(anim) {
@@ -1240,7 +1791,7 @@ function renderEntry(anim) {
   const photo = n
     ? '<button class="preview" data-act="zoom" aria-label="Xem ảnh lớn">' + (S.draftUrl ? '<img src="' + S.draftUrl + '" alt="Ảnh khoản này">' : '<span class="pendph">Đang tải ảnh từ tài khoản…</span>') + (n > 1 ? '<span class="pcount">' + (sel + 1) + ' / ' + n + '</span>' : '') + '</button>'
       + (n > 1 ? '<div class="pstrip">' + pics.map((x, i) => '<button class="pth' + (i === sel ? ' on' : '') + '" data-act="psel" data-i="' + i + '" style="background-image:url(' + S.draftUrls[i] + ')" aria-label="Ảnh ' + (i + 1) + '">' + (i === 0 ? '<span>Bìa</span>' : '') + '</button>').join('') + '</div>' : '')
-      + '<div class="chips" style="margin:10px 0 14px">' + add + (sel > 0 ? '<button class="chip" data-act="pcover">Làm ảnh bìa</button>' : '') + '<button class="chip" data-act="rmphoto">' + (n > 1 ? 'Bỏ ảnh này' : 'Bỏ ảnh') + '</button></div>'
+      + '<div class="chips" style="margin:10px 0 14px">' + add + (canOcr() ? '<button class="chip" data-act="ocr">' + svg(IC.eye, 16) + '<span>Đọc số tiền</span></button>' : '') + (sel > 0 ? '<button class="chip" data-act="pcover">Làm ảnh bìa</button>' : '') + '<button class="chip" data-act="rmphoto">' + (n > 1 ? 'Bỏ ảnh này' : 'Bỏ ảnh') + '</button></div>'
     : '<div class="chips" style="margin-bottom:14px">' + add + '</div>';
   const recents = ((S.settings.recent || {})[type] || []).filter((id) => id !== d.cat && cats().map[id] && !cats().map[id].hidden).slice(0, 4);
   const lent = c.root.id === 'chovay' || c.root.id === 'thuno', sys = !!c.sys;
@@ -1249,7 +1800,7 @@ function renderEntry(anim) {
     + (sys ? '<p class="note" style="margin-bottom:12px">' + (c.id === 'ckra' || c.id === 'ckvao' ? 'Giao dịch chuyển tiền giữa các ví, nhập từ Money Lover. Chỉ đổi số dư ví, không tính vào báo cáo.' : 'Giao dịch do app tạo khi bạn điều chỉnh số dư (' + (c.type === 'thu' ? 'tăng' : 'giảm') + ' số dư).') + '</p>' : segHtml('etype', TYPES, type, 'seg3') + '<div style="height:14px"></div>' + photo)
     + (isNew && !sys && (S.freq = freqEntries(type)).length ? '<div class="field"><span>Ghi nhanh khoản hay ghi</span><div class="chips">' + S.freq.map((e, i) => '<button class="chip" data-act="freq" data-i="' + i + '">' + catIcon(catOf(e.cat), 'xs') + esc(e.note.length > 18 ? e.note.slice(0, 17) + '…' : e.note) + ' <span class="cb">' + short(e.amount) + '</span></button>').join('') + '</div></div>' : '')
     + '<label class="field"><span>Số tiền</span><div class="moneywrap"><input class="inp money' + (flowOf({ cat: d.cat }) > 0 ? ' inc' : '') + '" id="f-amt" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (d.amount ? num(d.amount) : '') + '"><span class="cur">đ</span></div></label>'
-    + '<div id="calcres" class="calcres"></div>'
+    + '<div id="calcres" class="calcres"></div>' + ocrHtml(d)
     + '<div class="chips calc" style="margin:-4px 0 8px">' + [['+', '+'], ['-', '−'], ['×', '×'], ['÷', '÷']].map((o) => '<button class="chip" data-act="cop" data-v="' + o[0] + '" aria-label="Phép ' + o[1] + '">' + o[1] + '</button>').join('') + '<button class="chip" data-act="ceq" aria-label="Tính kết quả">=</button></div>'
     + '<div class="chips" style="margin:0 0 14px"><button class="chip" data-act="k000">+000</button><button class="chip" data-act="qa" data-v="20000">20k</button><button class="chip" data-act="qa" data-v="50000">50k</button><button class="chip" data-act="qa" data-v="100000">100k</button><button class="chip" data-act="qa" data-v="500000">500k</button></div>'
     + (sys ? '' : '<div class="field"><span>Nhóm</span><button class="pickbtn" data-act="pickcat" data-mode="entry">' + catIcon(c) + '<span style="flex:1;min-width:0"><b>' + esc(c.name) + '</b>' + (c.parent ? '<span class="lbl">' + esc(c.root.name) + '</span>' : '') + '</span>' + svg(IC.right, 18) + '</button>'
@@ -1260,7 +1811,11 @@ function renderEntry(anim) {
     + '<label class="field"><span>Ghi chú</span><input class="inp" id="f-note" maxlength="80" placeholder="' + (type === 'thu' ? 'Ví dụ: Lương tháng 12' : 'Ví dụ: Cơm tấm với bạn') + '" value="' + esc(d.note) + '"></label>'
     + '<label class="field"><span>Ngày</span><input class="inp" type="date" id="f-date" value="' + d.date + '" max="' + dkey(new Date()) + '"></label>'
     + (type === 'vay' ? '' : exclRow)
-    + '<button class="btn" data-act="save">Lưu</button>'
+    + (type === 'chi' && isNew && !sys ? splitHtml(d) : '')
+    + (isNew && !sys ? shareHtml(d) : '')
+    + (!isNew && d.splitId ? '<p class="note" style="margin:4px 0 12px">Khoản này thuộc một lần chia tiền nhóm (' + S.entries.filter((x) => x.split === d.splitId).length + ' khoản ghi cùng lúc). Sửa hay xoá khoản này không đổi các khoản kia.</p>' : '')
+    + '<button class="btn" data-act="save">' + (d.split && d.split.on && type === 'chi' && isNew ? 'Lưu và chia tiền' : 'Lưu') + '</button>'
+    + (!isNew && !sys && n && Cloud.on() && Feed.st.nf > 0 ? '<button class="btn ghost" data-act="feedsend" style="margin-top:6px">' + svg(CI.users, 18) + 'Gửi ảnh cho bạn bè</button>' : '')
     + (isNew || sys ? '' : '<button class="btn ghost" data-act="dup" style="margin-top:6px">' + svg('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', 18) + 'Sao chép thành khoản mới</button>')
     + (isNew ? '' : '<button class="btn danger" data-act="del" style="margin-top:6px">Xoá khoản này</button>'), anim);
 }
@@ -1281,7 +1836,7 @@ function walletField(d) {
   if (list.length < 2) return '';
   return '<div class="field"><span>Ví</span>' + accChips('ewallet', d.wallet, list, null) + '</div>';
 }
-const AMT = { 'f-famt': 'fdraft', 'f-amt': 'draft', 'f-bamt': 'bdraft', 'f-gamt': 'gdraft', 'f-adj': 'adraft', 'f-wamt': 'wdraft', 'f-samt': 'sdraft', 'f-tamt': 'tdraft', 'f-qamt': 'qdraft' };
+const AMT = { 'f-oamt': 'odraft', 'f-famt': 'fdraft', 'f-amt': 'draft', 'f-bamt': 'bdraft', 'f-gamt': 'gdraft', 'f-adj': 'adraft', 'f-wamt': 'wdraft', 'f-samt': 'sdraft', 'f-tamt': 'tdraft', 'f-qamt': 'qdraft' };
 const OPS_RE = /[+\-×÷*\/xX−]/;
 function calcEval(src) {
   const s = String(src).replace(/[*xX]/g, '×').replace(/\//g, '÷').replace(/−/g, '-');
@@ -1303,23 +1858,104 @@ function calcEval(src) {
   return { txt: txt.replace(/^\s+/, '').replace(/\s+$/, ' '), val: Math.max(0, Math.min(999999999999, Math.round(terms.reduce((a, b) => a + b, 0)))), expr: ops.length > 0 };
 }
 function calcShow(r) { const el = $('#calcres'); if (el) el.innerHTML = r && r.expr ? '= <b>' + money(r.val) + '</b>' : ''; }
-function calcInput(x) { const r = calcEval(x.value); x.value = r.txt; if (S.draft) S.draft.amount = r.val; calcShow(r); try { x.setSelectionRange(x.value.length, x.value.length); } catch (e) {} }
+function calcInput(x) { const r = calcEval(x.value); x.value = r.txt; if (S.draft) S.draft.amount = r.val; calcShow(r); splitRefresh(); try { x.setSelectionRange(x.value.length, x.value.length); } catch (e) {} }
 function setAmount(v, id) {
   const tgt = S[AMT[id || 'f-amt']];
   if (!tgt) return;
   tgt.amount = Math.max(0, Math.min(999999999999, Math.round(v)));
   const a = $('#' + (id || 'f-amt')); if (a) a.value = tgt.amount ? num(tgt.amount) : '';
 }
+/* ---------- split a bill with friends ---------- */
+function splitCalc(d) {
+  const sp = d.split, total = d.amount || 0, names = [''].concat(sp.people), n = names.length;
+  let rows;
+  if (sp.mode === 'eq') {
+    let per = total >= n * 1000 ? Math.round(total / n / 1000) * 1000 : Math.round(total / n);
+    if (per * (n - 1) > total) per = Math.floor(total / n);
+    rows = names.map((name, i) => ({ name, amt: i ? per : total - per * (n - 1) }));
+  } else rows = names.map((name) => ({ name, amt: Math.max(0, +sp.shares[name] || 0) }));
+  return { rows, diff: total - rows.reduce((a, r) => a + r.amt, 0) };
+}
+function splitKnown(d) {
+  const sp = d.split, set = new Set(sp.people);
+  return loans().people.map((p) => p.who).filter((n) => n && n !== 'Không tên' && !set.has(n)).slice(0, 8);
+}
+function splitHtml(d) {
+  const sp = d.split;
+  const head = '<button class="switchrow" data-act="splitt"><span><b>Chia tiền nhóm</b><span class="lbl" style="display:block">Đi ăn chung, góp tiền… App ghi phần của bạn vào Chi và tự ghi ai nợ ai.</span></span><span class="switch' + (sp && sp.on ? ' on' : '') + '"><i></i></span></button>';
+  if (!sp || !sp.on) return head;
+  const known = splitKnown(d);
+  return head + '<div class="splitbox">'
+    + '<div class="field"><span>Chia với ai</span><div class="chips">' + sp.people.map((n) => '<button class="chip on" data-act="splitrm" data-v="' + esc(n) + '">' + esc(n) + ' ✕</button>').join('') + '</div>'
+    + '<div class="row" style="gap:8px;margin-top:8px"><input class="inp" id="f-splitname" maxlength="30" placeholder="Tên bạn bè" style="flex:1"><button class="chip" data-act="splitadd">' + svg(IC.plus, 16, 2) + 'Thêm</button></div>'
+    + (known.length ? '<div class="chips" style="margin-top:8px">' + known.map((n) => '<button class="chip" data-act="splitq" data-v="' + esc(n) + '">+ ' + esc(n) + '</button>').join('') + '</div>' : '') + '</div>'
+    + (sp.people.length ? '<div class="field"><span>Ai trả tiền</span><div class="chips">' + [''].concat(sp.people).map((n) => '<button class="chip' + (sp.payer === n ? ' on' : '') + '" data-act="splitpay" data-v="' + esc(n) + '">' + (n ? esc(n) : 'Tôi') + '</button>').join('') + '</div></div>'
+      + '<div class="field"><span>Cách chia</span>' + segHtml('splitmode', [['eq', 'Chia đều'], ['cu', 'Tự nhập từng phần']], sp.mode, 'seg2') + '</div>'
+      + '<div id="splitrows">' + splitRows(d) + '</div>' : '')
+    + '</div>';
+}
+function splitRows(d) {
+  const sp = d.split, r = splitCalc(d), eq = sp.mode === 'eq';
+  const rows = r.rows.map((x) => '<div class="srow"><span>' + (x.name ? esc(x.name) : '<b>Tôi</b>') + '</span>' + (eq ? '<b>' + money(x.amt) + '</b>' : '<div class="moneywrap sm"><input class="inp money" data-share="' + esc(x.name) + '" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (x.amt ? num(x.amt) : '') + '"><span class="cur">đ</span></div>') + '</div>').join('');
+  return rows + '<div id="splitsum">' + splitSum(d, r) + '</div>';
+}
+function splitSum(d, r) {
+  r = r || splitCalc(d);
+  const sp = d.split, me = r.rows[0].amt;
+  if (!d.amount) return '<p class="note">Nhập tổng số tiền của cả nhóm ở ô Số tiền.</p>';
+  if (r.diff) return '<p class="note warn">Các phần cộng lại ' + (r.diff > 0 ? 'còn thiếu ' : 'dư ') + money(Math.abs(r.diff)) + ' so với tổng ' + money(d.amount) + '.</p>';
+  const owe = r.rows.slice(1).filter((x) => x.amt > 0);
+  return '<p class="note splitnote">' + (sp.payer
+    ? esc(sp.payer) + ' trả ' + money(d.amount) + '. Ghi <b>' + money(me) + '</b> vào Chi của bạn và ghi bạn <b>nợ ' + esc(sp.payer) + ' ' + money(me) + '</b> (vào Vay/Nợ).'
+    : 'Bạn trả ' + money(d.amount) + '. Ghi <b>' + money(me) + '</b> vào Chi của bạn' + (owe.length ? ', còn ' + owe.map((x) => '<b>' + esc(x.name) + ' nợ bạn ' + money(x.amt) + '</b>').join(', ') + ' (vào Vay/Nợ, để nhắc thu lại).' : '.')) + '</p>';
+}
+function splitRefresh() { const d = S.draft, el = $('#splitsum'); if (d && d.split && d.split.on && el) el.innerHTML = splitSum(d); const rw = $('#splitrows'); if (rw && d.split.mode === 'eq') rw.innerHTML = splitRows(d); }
+function splitAdd(name) {
+  const d = S.draft, sp = d.split, n = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!n) { const x = $('#f-splitname'); if (x) x.focus(); return; }
+  if (sp.people.some((p) => fold(p) === fold(n))) { toast(n + ' đã có trong danh sách'); return; }
+  if (/^(tôi|mình)$/i.test(n)) { toast('Bạn đã có sẵn trong danh sách (Tôi)'); return; }
+  sp.people.push(n);
+  renderEntry();
+  const x = $('#f-splitname'); if (x) x.focus();
+}
+async function saveSplit(d) {
+  const sp = d.split, r = splitCalc(d);
+  if (!sp.people.length) { toast('Thêm ít nhất một người cùng chia'); return; }
+  if (r.diff) { toast('Các phần ' + (r.diff > 0 ? 'còn thiếu ' : 'dư ') + money(Math.abs(r.diff))); return; }
+  const sid = 's' + uid(), w = accId(d.wallet), note = d.note.trim(), label = note || catOf(d.cat).name, me = r.rows[0].amt, list = [];
+  let k = 0;
+  const mk = (o) => Object.assign({ id: uid() + (k), wallet: w, date: d.date || dkey(new Date()), time: d.time, split: sid, created: Date.now() + (k++), excl: false, src: undefined }, o);
+  if (me > 0) list.push(mk({ amount: me, cat: d.cat, type: 'chi', note: (note ? note + ' · ' : '') + 'chia ' + r.rows.length + ' người, tổng ' + short(d.amount), who: '', excl: !!d.excl }));
+  if (!sp.payer) {
+    for (const x of r.rows.slice(1)) if (x.amt > 0) list.push(mk({ amount: x.amt, cat: 'chovay', type: 'vay', note: 'Chia tiền: ' + label, who: x.name }));
+  } else if (me > 0) list.push(mk({ amount: me, cat: 'divay', type: 'vay', note: 'Chia tiền: ' + label + ' (' + sp.payer + ' trả)', who: sp.payer }));
+  if (!list.length) { toast('Không có gì để ghi'); return; }
+  setPics(list[0], d.pics.slice(0, MAXPICS));
+  if (d.pics.some((x) => x.pid && !x.photo)) list[0].pend = 1;
+  try { await DB.putMany(list); } catch (err) { toast('Không lưu được'); return; }
+  S.entries.push(...list);
+  rememberCat(d.cat);
+  if (accById(w).kind !== 'save') S.settings.lastWallet = w;
+  saveSettings();
+  closeSheet();
+  toast('Đã chia tiền: ghi ' + list.length + ' khoản');
+  if (d.share && d.pics.length && Cloud.on()) Feed.queue(list[0], d.shareAmt);
+  budgetWarn(list[0]);
+  render(); askPersist(); syncWidget();
+}
 async function saveDraft() {
   const d = S.draft;
   if (!d.amount) { toast('Nhập số tiền trước nhé'); const a = $('#f-amt'); if (a) a.focus(); return; }
   if (!d.date) d.date = dkey(new Date());
+  if (d.split && d.split.on && !d.id && catOf(d.cat).type === 'chi') return saveSplit(d);
   const c = catOf(d.cat);
   const e = { id: d.id || uid(), wallet: accId(d.wallet), excl: (c.type !== 'vay' && !!d.excl) || !!c.sys, src: d.src, date: d.date, time: d.time, amount: d.amount, cat: d.cat, type: c.type, note: d.note.trim(), who: c.type === 'vay' ? d.who.trim() : '', created: d.created };
   setPics(e, d.pics.slice(0, MAXPICS));
   const old = d.id ? S.entries.find((x) => x.id === d.id) : null;
   if (old && old.cp) e.cp = old.cp;
   if (old && old.upd) e.upd = old.upd;
+  if (old && old.split) e.split = old.split;
   if (d.pics.some((x) => x.pid && !x.photo)) e.pend = 1;
   try { await DB.put(e); } catch (err) { toast('Không lưu được: ' + (err && err.name === 'QuotaExceededError' ? 'máy hết dung lượng' : 'lỗi bộ nhớ')); return; }
   dropUrl(e.id);
@@ -1331,6 +1967,7 @@ async function saveDraft() {
   const after = S.afterSave; S.afterSave = null;
   closeSheet();
   toast('Đã lưu ' + (flowOf(e) > 0 ? '+' : '') + money(e.amount));
+  if (d.share && !d.id && d.pics.length && Cloud.on()) Feed.queue(e, d.shareAmt);
   if (after) after(e);
   budgetWarn(e);
   render();
@@ -1577,6 +2214,24 @@ function inBudget(b, e) {
   return c.id === b.cat || c.root.id === b.cat;
 }
 const spentIn = (b, list) => list.reduce((a, e) => a + (inBudget(b, e) ? e.amount : 0), 0);
+// The tree mirrors this month's budget: full bloom when on track, petals start falling when spending
+// runs ahead of the month, and the tree thins out once the budget is exceeded.
+function treeMood() {
+  if (S.settings.treeMood === false) return { bloom: 1, fall: 1, lvl: 0 };
+  const now = new Date(), sum = budgetSummary(monthEntries(now.getFullYear(), now.getMonth()));
+  if (!sum || !sum.total) return { bloom: 1, fall: 1, lvl: 0 };
+  const r = sum.spent / sum.total, pace = now.getDate() / dim(now.getFullYear(), now.getMonth());
+  if (r > 1) return { bloom: Math.max(0.3, Math.round((0.62 - (r - 1)) * 10) / 10), fall: 3.2, lvl: 3, r };
+  if (r > pace + 0.08) return { bloom: 0.8, fall: 1.9, lvl: 2, r };
+  return { bloom: 1, fall: 1, lvl: 1, r };
+}
+function updateScene() {
+  if (typeof Scene === 'undefined') return null;
+  const m = treeMood();
+  Scene.season = S.settings.tree === 'season' ? seasonNow() : 'sakura';
+  Scene.bloom = m.bloom; Scene.fall = m.fall;
+  return m;
+}
 function budgetSummary(list) {
   const bs = budgetList();
   if (!bs.length) return null;
@@ -2175,7 +2830,7 @@ async function restore(file) {
     const s = data.settings || {};
     const merge = (key) => { if (!Array.isArray(s[key])) return; const have = new Set((S.settings[key] || []).map((x) => x.id || x)); S.settings[key] = (S.settings[key] || []).concat(s[key].filter((x) => !have.has(x.id || x))); };
     wallets();
-    merge('custom'); merge('bills'); merge('hidden'); merge('budgets'); merge('wallets'); merge('savings');
+    merge('custom'); merge('bills'); merge('hidden'); merge('budgets'); merge('wallets'); merge('savings'); merge('goals');
     if (s.over) S.settings.over = Object.assign({}, s.over, S.settings.over);
     saveSettings();
     S.entries = await DB.all();
@@ -2229,7 +2884,7 @@ function cloudErr(m) {
 }
 function mergeSettings(a, b) {
   const out = Object.assign({}, a, b), key = (x) => x && (x.id || x.cat) || JSON.stringify(x);
-  for (const k of ['custom', 'bills', 'budgets', 'wallets', 'savings']) {
+  for (const k of ['custom', 'bills', 'budgets', 'wallets', 'savings', 'goals']) {
     const r = Array.isArray(b[k]) ? b[k] : [], l = Array.isArray(a[k]) ? a[k] : [], have = new Set(r.map(key));
     out[k] = r.concat(l.filter((x) => !have.has(key(x))));
   }
@@ -2239,7 +2894,7 @@ function mergeSettings(a, b) {
 }
 // Three-way merge of settings: each wallet, savings book, bill, budget and custom group is merged on
 // its own against the copy both sides had at the last sync, so edits on two phones don't overwrite each other.
-const SET_LISTS = { wallets: 'id', savings: 'id', bills: 'id', custom: 'id', budgets: 'cat' };
+const SET_LISTS = { wallets: 'id', savings: 'id', bills: 'id', custom: 'id', budgets: 'cat', goals: 'id' };
 const JS = (x) => JSON.stringify(x === undefined ? null : x);
 function pick3(b, l, r, preferLocal) { const jb = JS(b), jl = JS(l), jr = JS(r); return jl === jr ? l : jl === jb ? r : jr === jb ? l : preferLocal ? l : r; }
 function mergeList3(b, l, r, key, preferLocal) {
@@ -2351,6 +3006,7 @@ var Cloud = {
       if (n) { render(); syncWidget(); }
       this.st.first = false; this.st.last = Date.now(); this.save();
       this.busy = false; this.paint();
+      if (Date.now() - (Feed.st.last || 0) > 120000 || Feed.st.uid !== this.st.uid) Feed.load(true);
       await this.pullPhotos();
     } catch (e) { this.err = cloudErr(e && e.message); }
     this.busy = false; this.paint();
@@ -2646,6 +3302,7 @@ async function handlePhotos(files) {
   if (!out.length) { toast('Không đọc được ảnh này'); return; }
   if (S.draft) { S.draft.sel = S.draft.pics.length; S.draft.pics.push(...out); renderEntry(); }
   else openEntry({ photo: out[0].photo, thumb: out[0].thumb, extra: out.slice(1) });
+  if (canOcr() && S.draft && !S.draft.id && !S.draft.amount && !S.draft.ocr) setTimeout(() => runOcr(true), 350);
   if (files.length > list.length || out.length < list.length) toast(files.length > list.length ? 'Mỗi khoản tối đa ' + MAXPICS + ' ảnh, đã thêm ' + out.length + ' ảnh' : 'Có ' + (list.length - out.length) + ' ảnh không đọc được');
   else $('#toast').classList.remove('show');
   setTimeout(() => { const a = $('#f-amt'); if (a && S.draft && !S.draft.amount) a.focus(); }, 350);
@@ -2700,6 +3357,8 @@ document.addEventListener('click', (ev) => {
     case 'lfilter': { const y = $('#view').scrollTop; S.lfilter = b.dataset.v; render(); $('#view').scrollTop = y; animate($('#llist'), 'u'); const dn = $('.donut'); if (dn) animate(dn.parentNode, 'u'); break; }
     case 'phase': S.settings.phase = b.dataset.v; saveSettings(); applyTheme(); render(); break;
     case 'fz': S.settings.fz = +b.dataset.v; saveSettings(); applyFz(); render(); break;
+    case 'treeset': S.settings.tree = b.dataset.v; saveSettings(); render(); break;
+    case 'treemood': S.settings.treeMood = S.settings.treeMood === false; saveSettings(); render(); break;
     case 'ctype': { const order = { chi: 0, thu: 1, vay: 2 }, dir = order[b.dataset.v] >= order[S.ctype] ? 'r' : 'l'; S.ctype = b.dataset.v; render(); animate($('#ctree'), dir); break; }
     case 'togglehidden': S.showHidden = !S.showHidden; render(); break;
     case 'catedit': openCatEdit(b.dataset.cat); break;
@@ -2794,8 +3453,45 @@ document.addEventListener('click', (ev) => {
     case 'lqclear': { S.lq = ''; const x = $('#f-lsearch'); if (x) x.value = ''; listRefresh(); break; }
     case 'tmonth': S.soff -= +b.dataset.k; render('u'); break;
     case 'csv': exportCsv(); break;
+    case 'goal': openGoal(b.dataset.id); break;
+    case 'goalnew': openGoalEdit(null); break;
+    case 'goaledit': { const g = goals().find((x) => x.id === S.goalId); if (g) openGoalEdit(g); break; }
+    case 'olink': S.odraft.link = b.dataset.id; renderGoalEdit(); break;
+    case 'oicon': S.odraft.icon = b.dataset.v; renderGoalEdit(); break;
+    case 'ocolor': S.odraft.color = b.dataset.v; renderGoalEdit(); break;
+    case 'goalsave': saveGoal(); break;
+    case 'goaladd': addToGoal(); break;
+    case 'goaldel': deleteGoal(b); break;
+    case 'recap': if (b.dataset.seen) { S.settings.recapSeen = b.dataset.seen; saveSettings(); } openRecap(+b.dataset.y, +b.dataset.m); break;
+    case 'recapsave': saveRecap(false); break;
+    case 'recapshare': saveRecap(true); break;
     case 'freq': { const e = S.freq && S.freq[+b.dataset.i], d = S.draft; if (!e || !d) break; d.cat = e.cat; d.note = e.note; d.amount = e.amount; if (liveWallets().some((w) => w.id === accId(e.wallet))) d.wallet = accId(e.wallet); renderEntry(); toast('Đã điền “' + e.note + '” ' + money(e.amount)); break; }
     case 'dup': { const d = S.draft, now = new Date(); if (!d) break; S.draft = Object.assign({}, d, { id: null, pics: [], sel: 0, date: dkey(now), time: hhmm(now), created: Date.now(), src: undefined }); renderEntry('r'); toast('Đã sao chép. Sửa nếu cần rồi bấm Lưu'); break; }
+    case 'ocr': runOcr(false); break;
+    case 'ocrv': setAmount(+b.dataset.v); calcShow(null); splitRefresh(); $$('.ocrbox [data-act="ocrv"]').forEach((c) => c.classList.toggle('on', c === b)); break;
+    case 'ocrnote': S.draft.note = S.draft.ocr.store; renderEntry(); break;
+    case 'notifyt': toggleNotify(); break;
+    case 'sharet': S.draft.share = !S.draft.share; Feed.mine().share = S.draft.share; Feed.save(); renderEntry(); break;
+    case 'shareamt': S.draft.shareAmt = !S.draft.shareAmt; Feed.mine().amt = S.draft.shareAmt; Feed.save(); renderEntry(); break;
+    case 'feedsend': { const e = S.entries.find((x) => x.id === S.draft.id); if (!e) break; b.disabled = true; b.lastChild.textContent = 'Đang gửi…'; Feed.post(e, Feed.st.amt !== false).then((k) => { toast(k > 0 ? 'Đã gửi ảnh cho ' + k + ' bạn' : 'Chưa gửi được, kiểm tra kết bạn'); b.disabled = false; b.lastChild.textContent = 'Gửi ảnh cho bạn bè'; }).catch((err) => { toast(cloudErr(err && err.message)); b.disabled = false; }); break; }
+    case 'freload': Feed.load(); break;
+    case 'fcopy': { const c = Feed.st.code, t = 'Kết bạn với mình trên My Wallet nhé, mã của mình: ' + c; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(c).then(() => toast('Đã chép mã ' + c)).catch(() => toast('Mã của bạn: ' + c)); else toast('Mã của bạn: ' + c); break; }
+    case 'fadd': { const x = $('#f-fcode'); Feed.addFriend(x ? x.value : ''); break; }
+    case 'faccept': { const r = Feed.reqs[+b.dataset.i]; if (r) Feed.accept(r); break; }
+    case 'fdecline': { const r = Feed.reqs[+b.dataset.i]; if (r) Feed.decline(r); break; }
+    case 'ffriend': { const f = Feed.friends.find((x) => x.uid === b.dataset.id); if (!f) break; S.ffriend = f; openSheet('<h2>' + esc(f.name) + '</h2><p class="note" style="margin-bottom:14px">' + (f.st === 'ok' ? 'Hai bạn đang thấy ảnh chi tiêu mà nhau gửi.' : 'Đang chờ ' + esc(f.name) + ' đồng ý lời mời.') + '</p><button class="btn danger" data-act="funfriend">' + (f.st === 'ok' ? 'Huỷ kết bạn' : 'Huỷ lời mời') + '</button>', 'u'); break; }
+    case 'funfriend': if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Bấm lần nữa để xác nhận'; break; } closeSheet(); Feed.unfriend(S.ffriend); break;
+    case 'fname': openSheet('<h2>Tên bạn bè thấy</h2><label class="field"><span>Tên hiển thị</span><input class="inp" id="f-fname" maxlength="30" value="' + esc(Feed.myName()) + '"></label><button class="btn" data-act="fnamesave">Lưu</button>', 'u'); break;
+    case 'fnamesave': { const x = $('#f-fname'); Feed.rename(x ? x.value : '').then((ok) => { if (ok) { closeSheet(); render(); toast('Đã đổi tên'); } }); break; }
+    case 'freact': { const it = Feed.items.find((x) => x.id === b.dataset.id); if (it) Feed.react(it, b.dataset.v); break; }
+    case 'funsend': { const it = Feed.items.find((x) => x.id === b.dataset.id); if (!it) break; if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Bấm lần nữa'; break; } Feed.unsend(it); break; }
+    case 'fzoom': { const it = Feed.items.find((x) => x.id === b.dataset.id); if (it && it.thumb) zoom(['data:' + it.tt + ';base64,' + it.thumb]); break; }
+    case 'splitt': { const d = S.draft; d.split = d.split || { on: false, people: [], payer: '', mode: 'eq', shares: {} }; d.split.on = !d.split.on; renderEntry(); break; }
+    case 'splitadd': { const x = $('#f-splitname'); splitAdd(x ? x.value : ''); break; }
+    case 'splitq': splitAdd(b.dataset.v); break;
+    case 'splitrm': { const sp = S.draft.split; sp.people = sp.people.filter((n) => n !== b.dataset.v); if (sp.payer === b.dataset.v) sp.payer = ''; delete sp.shares[b.dataset.v]; renderEntry(); break; }
+    case 'splitpay': S.draft.split.payer = b.dataset.v; renderEntry(); break;
+    case 'splitmode': { const sp = S.draft.split; if (b.dataset.v === 'cu' && sp.mode === 'eq') splitCalc(S.draft).rows.forEach((x) => { sp.shares[x.name] = x.amt; }); sp.mode = b.dataset.v; renderEntry(); break; }
     case 'exclt': S.draft.excl = !S.draft.excl; b.querySelector('.switch').classList.toggle('on', S.draft.excl); break;
     case 'mlimport': $('#f-import').click(); break;
     case 'bulk': $('#f-bulk').click(); break;
@@ -2827,11 +3523,17 @@ document.addEventListener('click', (ev) => {
     case 'wipe': wipe(b); break;
   }
 });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'f-splitname') { ev.preventDefault(); splitAdd(ev.target.value); } else if (ev.key === 'Enter' && ev.target.id === 'f-fcode') { ev.preventDefault(); Feed.addFriend(ev.target.value); } });
 document.addEventListener('input', (ev) => {
   const t = ev.target, id = t.id;
   if (id === 'f-amt' && OPS_RE.test(t.value)) calcInput(t);
-  else if (AMT[id]) { setAmount(digits(t.value), id); if (id === 'f-amt') calcShow(null); if (id === 'f-adj') adjDiff(); else if (id === 'f-samt') saveEst(); else if (id === 'f-qamt') settleSum(); }
+  else if (AMT[id]) { setAmount(digits(t.value), id); if (id === 'f-amt') { calcShow(null); splitRefresh(); } if (id === 'f-adj') adjDiff(); else if (id === 'f-samt') saveEst(); else if (id === 'f-qamt') settleSum(); }
   else if (id === 'f-wname' && S.wdraft) S.wdraft.name = t.value;
+  else if (id === 'f-oname' && S.odraft) S.odraft.name = t.value;
+  else if (id === 'f-odl' && S.odraft) S.odraft.deadline = t.value;
+  else if (id === 'f-osaved' && S.odraft) { S.odraft.saved = digits(t.value); t.value = S.odraft.saved ? num(S.odraft.saved) : ''; }
+  else if (id === 'f-oadd') { const v = digits(t.value); t.value = v ? num(v) : ''; }
+  else if (t.dataset.share !== undefined && S.draft && S.draft.split) { const v = digits(t.value); S.draft.split.shares[t.dataset.share] = v; t.value = v ? num(v) : ''; splitRefresh(); }
   else if (id === 'f-lemail' && S.ldraft) S.ldraft.email = t.value;
   else if (id === 'f-lpw' && S.ldraft) S.ldraft.pw = t.value;
   else if (id === 'f-wrate' && S.wdraft) S.wdraft.rate = t.value;

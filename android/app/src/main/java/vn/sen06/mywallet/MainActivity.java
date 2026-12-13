@@ -6,8 +6,11 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
@@ -16,6 +19,7 @@ import android.os.CancellationSignal;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.util.Log;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.webkit.RenderProcessGoneDetail;
@@ -45,6 +49,12 @@ import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -60,6 +70,7 @@ public class MainActivity extends Activity {
     static final int REQ_INPUT_CAMERA = 11;
     static final int REQ_PICK = 12;
     static final int REQ_WIDGET_CAMERA = 13;
+    static final int REQ_NOTIFY = 14;
 
     static final String OFFLINE = "<!doctype html><html><head><meta charset='utf-8'>"
             + "<meta name='viewport' content='width=device-width,initial-scale=1'><style>"
@@ -191,6 +202,10 @@ public class MainActivity extends Activity {
     }
 
     void handleIntent(Intent i) {
+        if (i != null && i.getBooleanExtra("mw_selftest", false)) {
+            i.removeExtra("mw_selftest");
+            selfTest();
+        }
         if (i != null && ACTION_CAPTURE.equals(i.getAction())) {
             i.setAction(Intent.ACTION_MAIN);
             try {
@@ -391,6 +406,186 @@ public class MainActivity extends Activity {
         public void googleSignIn(String webClientId) {
             runOnUiThread(() -> startGoogleSignIn(webClientId));
         }
+
+        @JavascriptInterface
+        public void setReminders(String json) {
+            Reminders.schedule(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public boolean notifyOk() {
+            return Reminders.allowed(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void askNotify() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+                } else {
+                    sendNotifyResult();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean saveImage(String name, String b64) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MyWallet");
+                Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (u == null) return false;
+                try (OutputStream os = getContentResolver().openOutputStream(u)) {
+                    if (os == null) return false;
+                    os.write(bytes);
+                }
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void shareImage(String name, String b64) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                File dir = new File(getCacheDir(), "share");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                Files.write(f.toPath(), bytes);
+                Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                Intent send = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, u)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(Intent.createChooser(send, "Chia sẻ tổng kết tháng"));
+                    } catch (Exception e) {
+                        // no app can take it
+                    }
+                });
+            } catch (Exception e) {
+                // could not write the file
+            }
+        }
+
+        @JavascriptInterface
+        public void ocr(String b64) {
+            new Thread(() -> {
+                try {
+                    byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                    Bitmap bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (bm == null) {
+                        sendOcr(null, "không mở được ảnh");
+                        return;
+                    }
+                    readText(bm, MainActivity.this::sendOcr);
+                } catch (Throwable t) {
+                    sendOcr(null, String.valueOf(t.getMessage()));
+                }
+            }).start();
+        }
+    }
+
+    interface TextResult {
+        void done(String json, String error);
+    }
+
+    // On-device text reading (ML Kit). Returns every line with its box so the page can
+    // find the amount next to words like "Tổng cộng".
+    void readText(Bitmap bm, TextResult cb) {
+        final TextRecognizer r;
+        try {
+            r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        } catch (Throwable t) {
+            cb.done(null, "máy chưa có bộ đọc chữ");
+            return;
+        }
+        r.process(InputImage.fromBitmap(bm, 0))
+                .addOnSuccessListener(text -> {
+                    try {
+                        JSONArray lines = new JSONArray();
+                        for (Text.TextBlock b : text.getTextBlocks()) {
+                            for (Text.Line l : b.getLines()) {
+                                JSONObject o = new JSONObject();
+                                o.put("t", l.getText());
+                                Rect box = l.getBoundingBox();
+                                if (box != null) {
+                                    o.put("x", box.left);
+                                    o.put("y", box.top);
+                                    o.put("w", box.width());
+                                    o.put("h", box.height());
+                                }
+                                lines.put(o);
+                            }
+                        }
+                        JSONObject out = new JSONObject();
+                        out.put("w", bm.getWidth());
+                        out.put("h", bm.getHeight());
+                        out.put("lines", lines);
+                        cb.done(out.toString(), null);
+                    } catch (Exception e) {
+                        cb.done(null, String.valueOf(e.getMessage()));
+                    }
+                    r.close();
+                })
+                .addOnFailureListener(e -> {
+                    String m = String.valueOf(e.getMessage());
+                    cb.done(null, m.contains("download") || m.contains("Waiting") ? "bộ đọc chữ đang tải về, thử lại sau ít phút" : m);
+                    r.close();
+                });
+    }
+
+    void sendOcr(String json, String error) {
+        String js = "window.onOcr && window.onOcr("
+                + (json == null ? "null" : JSONObject.quote(json)) + ","
+                + (error == null ? "null" : JSONObject.quote(error)) + ")";
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript(js, null);
+        });
+    }
+
+    void sendNotifyResult() {
+        boolean ok = Reminders.allowed(this);
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.onNotifyPerm && window.onNotifyPerm(" + ok + ")", null);
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == REQ_NOTIFY) sendNotifyResult();
+    }
+
+    // Used only by the CI emulator test: shows a reminder in a few seconds and reads text from a drawn receipt.
+    void selfTest() {
+        try {
+            JSONArray a = new JSONArray();
+            JSONObject o = new JSONObject();
+            o.put("key", "selftest");
+            o.put("at", System.currentTimeMillis() + 6000);
+            o.put("title", "Hôm nay đến hạn: Tiền điện");
+            o.put("text", "650.000đ. Chạm để mở My Wallet.");
+            a.put(o);
+            Reminders.schedule(this, a.toString());
+        } catch (Exception e) {
+            Log.i("MWTEST", "reminder error " + e);
+        }
+        Bitmap bm = Bitmap.createBitmap(900, 520, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        cv.drawColor(Color.WHITE);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.BLACK);
+        p.setTextSize(46);
+        cv.drawText("HIGHLANDS COFFEE", 40, 80, p);
+        cv.drawText("Tra sen vang      45.000", 40, 180, p);
+        cv.drawText("Tong thanh toan   75.000", 40, 300, p);
+        cv.drawText("Tien khach dua   100.000", 40, 400, p);
+        readText(bm, (json, err) -> Log.i("MWTEST", "ocr " + (json != null ? json : "error " + err)));
     }
 
     // Google blocks its sign-in page inside WebViews, so the app asks Android's

@@ -13,6 +13,19 @@ const TH = {
   chieu: Object.assign({}, LIGHT, { head: '#ffffff', headSub: 'rgba(255,255,255,0.92)', shadow: '0 1px 12px rgba(70,20,50,0.5)', chip: 'rgba(255,255,255,0.22)', card: 'rgba(255,246,242,0.66)', ink: '#33202e', sub: '#6a5260', acc: '#b8174f' }),
   toi: { head: '#ffffff', headSub: '#d7d3ea', shadow: '0 1px 12px rgba(0,0,0,0.5)', chip: 'rgba(255,255,255,0.14)', card: 'rgba(20,24,56,0.58)', line: 'rgba(255,255,255,0.14)', ink: '#f5f0fb', sub: '#c2bdd9', acc: '#ff8fb3', accSoft: 'rgba(255,143,179,0.16)', track: 'rgba(255,255,255,0.14)', onAcc: '#2a1030', ring: 'rgba(30,34,70,0.9)', sheet: 'rgba(24,28,62,0.97)', line2: 'rgba(255,255,255,0.14)', inputBg: 'rgba(255,255,255,0.07)', danger: '#ff8a80', lowBg: 'rgba(140,200,150,0.24)', lowInk: '#e6f5e6', lowStrong: '#8fcf96', midBg: 'rgba(240,200,120,0.24)', midInk: '#fbecd0', midStrong: '#f0c060', highBg: 'rgba(255,140,180,0.26)', highInk: '#ffe3ec', highStrong: '#ff8fb3', chipLv: 'rgba(255,255,255,0.16)', empty: 'rgba(255,255,255,0.05)', emptyLine: 'rgba(255,255,255,0.1)', inc: '#86e0a8' }
 };
+/* seasons: blossom/leaf colours and what falls from the tree */
+const SEASONS = {
+  xuan: null,
+  ha: { bl: ['#3d7a3b', '#5c9c4c', '#86c26a', '#b9e08f'], cen: '#e9c95a', fall: 0.35 },
+  thu: { bl: ['#a8432a', '#d9672e', '#f0983b', '#f7c766'], cen: '#7d351c', fall: 1.3 },
+  dong: { bl: ['#bfcbdf', '#dde6f3', '#f1f5fc', '#ffffff'], cen: '#9fb0cb', fall: 1.5, snow: 1 }
+};
+const SEASON_NAME = { xuan: 'Mùa xuân', ha: 'Mùa hạ', thu: 'Mùa thu', dong: 'Mùa đông' };
+function seasonNow() { const m = new Date().getMonth() + 1; return m >= 2 && m <= 4 ? 'xuan' : m >= 5 && m <= 7 ? 'ha' : m >= 8 && m <= 10 ? 'thu' : 'dong'; }
+function mixHex(a, b, t) {
+  const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), A = h(a), B = h(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
 const PHASES = [['auto', 'Tự động'], ['sang', 'Sáng'], ['trua', 'Trưa'], ['chieu', 'Chiều'], ['toi', 'Tối']];
 function phaseKey() {
   const p = S.settings.phase;
@@ -44,6 +57,7 @@ const Scene = {
     this.rip = Array.from({ length: 40 }, () => ({ x: r() * 390, y: 268 + r() * 576, w: 12 + r() * 40, p: r() * 6 }));
     this.buildTree();
     this.petals = Array.from({ length: 36 }, () => this.spawn({}, true));
+    this.bloom = 1; this.fall = 1; this.season = 'sakura';
     this.lastDraw = 0;
     const loop = (t) => { this.frame(t); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -83,6 +97,7 @@ const Scene = {
       }
     });
     fl.sort((u, v) => u.c - v.c);
+    fl.forEach((f, i) => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; f.h = v - Math.floor(v); });
     groups.forEach((G) => { G.x0 = 1e9; G.y0 = 1e9; G.x1 = -1e9; G.y1 = -1e9; });
     const ext = (G, x, y, m) => { G.x0 = Math.min(G.x0, x - m); G.y0 = Math.min(G.y0, y - m); G.x1 = Math.max(G.x1, x + m); G.y1 = Math.max(G.y1, y + m); };
     segs.forEach((q) => { const G = groups[q.g]; ext(G, q.x, q.y, q.w0); ext(G, q.cx, q.cy, q.w0); ext(G, q.x1, q.y1, q.w0); });
@@ -154,7 +169,14 @@ const Scene = {
     x.fillStyle = g2; x.fillRect(0, base - 5, w, h - base + 5);
     return cv;
   },
+  pal(key) {
+    const base = PH[key], o = SEASONS[this.season];
+    if (!o) return base;
+    const tone = key === 'toi' ? '#141a40' : '#6a3a5a', d = key === 'toi' ? 0.5 : key === 'chieu' ? 0.14 : 0;
+    return Object.assign({}, base, { bl: o.bl.map((c) => mixHex(c, tone, d)), cen: mixHex(o.cen, tone, d) });
+  },
   renderSprites(p, key, sc) {
+    const bloom = this.bloom;
     this.sprites = this.groups.map((G, gi) => {
       const c = document.createElement('canvas');
       c.width = Math.ceil((G.x1 - G.x0) * sc); c.height = Math.ceil((G.y1 - G.y0) * sc);
@@ -166,12 +188,14 @@ const Scene = {
       ss.forEach((q) => this.limb(x, q.x, q.y, q.cx, q.cy, q.x1, q.y1, q.w0, q.w1));
       x.strokeStyle = p.bark;
       ss.forEach((q) => { if (q.w0 > 4) { const o = q.w0 * 0.22; this.limb(x, q.x - o, q.y, q.cx - o, q.cy, q.x1 - o * 0.7, q.y1, q.w0 * 0.25, q.w1 * 0.25); } });
+      x.globalAlpha = Math.max(0.12, bloom * bloom);
       for (const m of this.mass) if (m.g === gi) {
         const g = x.createRadialGradient(m.x - m.r * 0.3, m.y - m.r * 0.4, m.r * 0.1, m.x, m.y, m.r);
         g.addColorStop(0, p.bl[1]); g.addColorStop(1, p.bl[0]);
         x.fillStyle = g; x.beginPath(); x.arc(m.x, m.y, m.r, 0, 7); x.fill();
       }
-      for (const f of this.flowers) if (f.g === gi) { x.globalAlpha = f.a; this.flower(x, f, p); }
+      for (const f of this.flowers) if (f.g === gi && f.h <= bloom) { x.globalAlpha = f.a; this.flower(x, f, p); }
+      x.globalAlpha = 1;
       return c;
     });
     this.cloudSprites = this.clouds.map((c) => this.cloud(p, c, sc));
@@ -195,6 +219,8 @@ const Scene = {
     q.y = first ? r() * 844 : 70 + r() * 160;
     q.vy = 0.018 + r() * 0.028; q.vx = -0.01 - r() * 0.02;
     q.rot = r() * 6; q.vr = (r() - 0.5) * 0.004; q.s = 3 + r() * 2.6; q.ph = r() * 6; q.c = r() > 0.5 ? 2 : 3;
+    const so = SEASONS[this.season];
+    if (so && so.snow && q.s < 4.2 && !first) { q.x = r() * 430; q.y = -10; q.vx = -0.004 - r() * 0.006; q.vy = 0.02 + r() * 0.02; }
     return q;
   },
   poly(x, pts) {
@@ -208,7 +234,10 @@ const Scene = {
     const cv = this.cv, W = window.innerWidth, H = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (this.W !== W || this.H !== H) { this.W = W; this.H = H; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     const k = Math.max(W / 390, H / 844), ox = (W - 390 * k) / 2, sc = dpr * k, BOT = Math.max(844, H / k);
-    const key = S.k || phaseKey(), p = PH[key], skey = key + '|' + sc.toFixed(2), HZ = 262;
+    const key = S.k || phaseKey(), p = this.pal(key), so = SEASONS[this.season] || {}, skey = key + '|' + sc.toFixed(2) + '|' + this.season + '|' + this.bloom.toFixed(2), HZ = 262;
+    const want = Math.round(36 * this.fall * (so.fall || 1));
+    while (this.petals.length < want) this.petals.push(this.spawn({}, false));
+    if (this.petals.length > want) this.petals.length = want;
     if (this.spriteKey !== skey) this.renderSprites(p, skey, sc);
     const x = cv.getContext('2d');
     x.setTransform(sc, 0, 0, sc, ox * dpr, 0);
@@ -260,6 +289,7 @@ const Scene = {
     for (const q of this.petals) {
       q.y += q.vy * dt; q.x += (q.vx + Math.sin(t * 0.0012 + q.ph) * 0.012) * dt; q.rot += q.vr * dt;
       if (q.y > BOT + 16 || q.x < -20) this.spawn(q, false);
+      if (so.snow && q.s < 4.2) { x.globalAlpha = 0.85; x.fillStyle = '#ffffff'; x.beginPath(); x.arc(q.x, q.y, q.s * 0.42, 0, 7); x.fill(); continue; }
       x.save(); x.translate(q.x, q.y); x.rotate(q.rot); x.scale(1, 0.45 + 0.55 * Math.abs(Math.sin(q.rot * 1.4 + q.ph)));
       x.globalAlpha = 0.92; x.fillStyle = p.bl[q.c];
       const s = q.s;

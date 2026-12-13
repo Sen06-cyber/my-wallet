@@ -21,6 +21,18 @@ sleep 4
 adb exec-out screencap -p > "$OUT/3-after-back.png"
 (adb shell pidof "$PKG" || echo "NOT RUNNING") > "$OUT/pid-end.txt"
 
+# reminder notification + on-device text reading
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/grant.txt" 2>&1
+adb shell am start -n "$PKG/.MainActivity" --ez mw_selftest true > "$OUT/selftest-start.txt" 2>&1
+sleep 20
+adb shell cmd statusbar expand-notifications
+sleep 3
+adb exec-out screencap -p > "$OUT/4-notification.png"
+adb shell cmd statusbar collapse
+adb shell dumpsys notification --noredact | grep -E "pkg=vn.sen06|android.title|android.text" | head -20 > "$OUT/notifications.txt"
+adb shell dumpsys alarm | grep -A2 "vn.sen06" | head -20 > "$OUT/alarms.txt"
+
 adb logcat -d -v time > "$OUT/logcat-full.txt"
+grep "MWTEST" "$OUT/logcat-full.txt" > "$OUT/selftest.txt" || echo "no MWTEST lines" > "$OUT/selftest.txt"
 grep -E "AndroidRuntime|FATAL|vn\.sen06|chromium|Console|WebView|cr_" "$OUT/logcat-full.txt" > "$OUT/logcat-app.txt" || true
 exit 0
