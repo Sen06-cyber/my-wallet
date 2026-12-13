@@ -24,7 +24,7 @@ adb exec-out screencap -p > "$OUT/3-after-back.png"
 # reminder notification + on-device text reading
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/grant.txt" 2>&1
 adb shell am start -n "$PKG/.MainActivity" --ez mw_selftest true > "$OUT/selftest-start.txt" 2>&1
-sleep 20
+sleep 25
 adb shell cmd statusbar expand-notifications
 sleep 3
 adb exec-out screencap -p > "$OUT/4-notification.png"
