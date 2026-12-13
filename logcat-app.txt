@@ -1,0 +1,309 @@
+12-13 13:32:57.641 V/SplashScreenExceptionList(  558): SplashScreen checking exception for package vn.sen06.mywallet (target sdk:34) -> false
+12-13 13:32:57.651 I/ActivityTaskManager(  558): START u0 {flg=0x10000000 cmp=vn.sen06.mywallet/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-13 13:32:57.655 I/AppsFilter(  558): interaction: PackageSetting{38a09b9 com.android.microdroid.empty_payload/10191} -> PackageSetting{ed2b1fe vn.sen06.mywallet/10209} BLOCKED
+12-13 13:32:57.656 V/WindowManagerShell(  908): Transition requested (#7): android.os.BinderProxy@cea1632 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=vn.sen06.mywallet/.MainActivity } baseActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} topActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} origActivity=null realActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} numActivities=1 lastActiveTime=37210 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@f1adf83} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{dd4500 vn.sen06.mywallet.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=320 topActivityLetterboxHeight=640 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 7 }
+12-13 13:32:57.659 I/TopTaskTracker( 1210): onTaskMovedToFront: (moved taskInfo to front) taskId=8, baseIntent=Intent { flg=0x10000000 cmp=vn.sen06.mywallet/.MainActivity }
+12-13 13:32:57.659 D/PackageUpdatedTask( 1210): Package updated: mOp=ADD packages=[vn.sen06.mywallet]
+12-13 13:32:57.684 I/AiAiEcho( 1578): AppFetcherImplV2 updateApps package:[vn.sen06.mywallet], userId:[0], reason:[package is added.].
+12-13 13:32:57.686 I/ActivityManager(  558): Start proc 2516:vn.sen06.mywallet/u0a209 for next-top-activity {vn.sen06.mywallet/vn.sen06.mywallet.MainActivity}
+12-13 13:32:57.700 D/CoreBackPreview(  558): Window{2ac707b u0 Splash Screen vn.sen06.mywallet}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d96ae, mPriority=0, mIsAnimationCallback=false}
+12-13 13:32:57.753 V/WindowManager(  558): Sent Transition (#7) createdAt=12-13 13:32:57.617 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=vn.sen06.mywallet/.MainActivity } baseActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} topActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} origActivity=null realActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} numActivities=1 lastActiveTime=37210 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{43a38f8 Task{4f22ad9 #8 type=standard A=10209:vn.sen06.mywallet}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{1f601d1 vn.sen06.mywallet.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=320 topActivityLetterboxHeight=640 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 7 }
+12-13 13:32:57.775 V/WindowManager(  558):         {WCT{RemoteToken{43a38f8 Task{4f22ad9 #8 type=standard A=10209:vn.sen06.mywallet}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x2948de0 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 taskParent=-1},
+12-13 13:32:57.967 I/SdkSandboxManager(  558): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10209, mPackageName='vn.sen06.mywallet, mAppProcessToken='null'}
+12-13 13:32:58.035 D/CarrierSvcBindHelper( 1062): onPackageAdded: vn.sen06.mywallet
+12-13 13:32:58.049 I/AppWidgetServiceImpl(  558): Updating package stopped masked state for uid 10209 package vn.sen06.mywallet isStopped false
+12-13 13:32:58.054 I/AppsFilter(  558): interaction: PackageSetting{38a09b9 com.android.microdroid.empty_payload/10191} -> PackageSetting{ed2b1fe vn.sen06.mywallet/10209} BLOCKED
+12-13 13:32:58.079 D/SessionCommitReceiver( 1210): Removing PromiseIcon for package: vn.sen06.mywallet, install reason: 0, alreadyAddedPromiseIcon: false
+12-13 13:32:58.094 D/nativeloader( 2516): Configuring clns-7 for other apk /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/lib/arm64:/data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/vn.sen06.mywallet
+12-13 13:32:58.147 I/cr_CronetLibraryLoader( 1161): Cronet version: 126.0.6452.4, arch: x86_64
+12-13 13:32:58.230 I/WebViewFactory( 2516): Loading com.google.android.webview version 124.0.6367.219 (code 636771938)
+12-13 13:32:58.230 V/ResourcesManager( 2516): The following library key has been added: ResourcesKey{ mHash=db8634bc mResDir=null mSplitDirs=[] mOverlayDirs=[/product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk,/data/resource-cache/com.android.systemui-neutral-cpgq.frro,/data/resource-cache/com.android.systemui-accent-ngdB.frro,/data/resource-cache/com.android.systemui-dynamic-lZoc.frro] mLibDirs=[/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk,/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk,/system_ext/framework/androidx.window.extensions.jar] mDisplayId=0 mOverrideConfig=v35 mCompatInfo={160dpi always-compat} mLoaders=[]}
+12-13 13:32:58.232 D/nativeloader( 2516): Configuring clns-8 for other apk /data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-13 13:32:58.235 D/nativeloader( 2516): Configuring clns-9 for other apk /data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-13 13:32:58.244 D/ImsResolver( 1062): maybeAddedImsService, packageName: vn.sen06.mywallet
+12-13 13:32:58.298 I/cr_WVCFactoryProvider( 2516): Loaded version=124.0.6367.219 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-13 13:32:58.370 D/nativeloader( 2516): Load /data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64/libmonochrome_64.so using ns clns-9 from class loader (caller=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk): ok
+12-13 13:32:58.386 D/nativeloader( 2516): Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk): ok
+12-13 13:32:58.398 I/chromium( 2516): [1213/133258.394892:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-13 13:32:58.399 I/cr_VariationsUtils( 2516): Failed reading seed file "/data/user/0/vn.sen06.mywallet/app_webview/variations_seed_new"
+12-13 13:32:58.400 I/chromium( 2516): [1213/133258.400136:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-13 13:32:58.400 I/cr_VariationsUtils( 2516): Failed reading seed file "/data/user/0/vn.sen06.mywallet/app_webview/variations_seed"
+12-13 13:32:58.407 I/cr_LibraryLoader( 2516): Successfully loaded native library
+12-13 13:32:58.410 I/cr_CachingUmaRecorder( 2516): Flushed 6 samples from 6 histograms, 0 samples were dropped.
+12-13 13:32:58.477 D/CarrierSvcBindHelper( 1062): onPackageModified: vn.sen06.mywallet
+12-13 13:32:58.505 I/cr_VariationsUtils( 2516): Requesting new seed from IVariationsSeedServer
+12-13 13:32:58.507 I/cr_CombinedPProvider( 2516): #registerProvider() provider:WV.V7@813f464 isPolicyCacheEnabled:false policyProvidersSize:0
+12-13 13:32:58.559 I/cr_PolicyProvider( 2516): #setManagerAndSource() 0
+12-13 13:32:58.567 D/ImsResolver( 1062): maybeAddedImsService, packageName: vn.sen06.mywallet
+12-13 13:32:58.573 I/ActivityManager(  558): Start proc 2581:com.google.android.webview:webview_service/u0a151 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-13 13:32:58.601 I/ActivityManager(  558): Start proc 2583:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {vn.sen06.mywallet/org.chromium.content.app.SandboxedProcessService0:0}
+12-13 13:32:58.639 I/cr_CombinedPProvider( 2516): #linkNativeInternal() 1
+12-13 13:32:58.640 I/cr_AppResProvider( 2516): #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-13 13:32:58.640 I/cr_PolicyProvider( 2516): #notifySettingsAvailable() 0
+12-13 13:32:58.640 I/cr_CombinedPProvider( 2516): #onSettingsAvailable() 0
+12-13 13:32:58.640 I/cr_CombinedPProvider( 2516): #flushPolicies()
+12-13 13:32:58.763 I/cr_WebViewApkApp( 2583): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-13 13:32:58.783 I/cr_ChildProcessService( 2583): Creating new ChildProcessService pid=2583
+12-13 13:32:58.857 D/nativeloader( 2581): Configuring clns-7 for other apk /data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.webview
+12-13 13:32:58.860 D/nativeloader( 2581): Configuring clns-8 for other apk /data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.webview
+12-13 13:32:58.865 I/AiAiEcho( 1578): AppFetcherImpl onPackageChanged vn.sen06.mywallet.
+12-13 13:32:58.867 D/PackageUpdatedTask( 1210): Package updated: mOp=UPDATE packages=[vn.sen06.mywallet]
+12-13 13:32:58.905 E/chromium( 2516): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/vn.sen06.mywallet/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-13 13:32:58.905 E/chromium( 2516): [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-13 13:32:58.905 E/chromium( 2516): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/vn.sen06.mywallet/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-13 13:32:58.905 E/chromium( 2516): [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-13 13:32:58.910 I/cr_WebViewApkApp( 2581): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:webview_service
+12-13 13:32:58.926 I/AiAiEcho( 1578): AppIndexer Package:[vn.sen06.mywallet] UserProfile:[0] Enabled:[true].
+12-13 13:32:58.930 I/AiAiEcho( 1578): AppFetcherImplV2 updateApps package:[vn.sen06.mywallet], userId:[0], reason:[package is updated.].
+12-13 13:32:58.965 D/ConnectivityService(  558): requestNetwork for uid/pid:10209/2516 activeRequest: null callbackRequest: 71 [NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10209 RequestorUid: 10209 RequestorPkg: vn.sen06.mywallet UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+12-13 13:32:58.993 D/OemPaidWifiNetworkFactory(  558): got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10209 RequestorUid: 10209 RequestorPkg: vn.sen06.mywallet UnderlyingNetworks: Null] ]
+12-13 13:32:58.993 D/MultiInternetWifiNetworkFactory(  558): got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10209 RequestorUid: 10209 RequestorPkg: vn.sen06.mywallet UnderlyingNetworks: Null] ]
+12-13 13:32:58.993 D/WifiNetworkFactory(  558): got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10209 RequestorUid: 10209 RequestorPkg: vn.sen06.mywallet UnderlyingNetworks: Null] ]
+12-13 13:32:58.995 D/UntrustedWifiNetworkFactory(  558): got request NetworkRequest [ REQUEST id=72, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10209 RequestorUid: 10209 RequestorPkg: vn.sen06.mywallet UnderlyingNetworks: Null] ]
+12-13 13:32:59.012 W/cr_media( 2516): BLUETOOTH_CONNECT permission is missing.
+12-13 13:32:59.015 W/cr_media( 2516): registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-13 13:32:59.022 I/cr_LibraryLoader( 2583): Successfully loaded native library
+12-13 13:32:59.076 D/CoreBackPreview(  558): Window{cc9d036 u0 vn.sen06.mywallet/vn.sen06.mywallet.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4d6e9c5, mPriority=0, mIsAnimationCallback=false}
+12-13 13:32:59.099 I/cr_CachingUmaRecorder( 2583): Flushed 2 samples from 2 histograms, 0 samples were dropped.
+12-13 13:32:59.367 W/ogle.android.as( 1578): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:32:59.384 W/chromium( 2583): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-13 13:32:59.390 W/chromium( 2583): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-13 13:32:59.400 I/ImeTracker(  558): vn.sen06.mywallet:768aa167: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-13 13:32:59.426 I/ImeTracker(  558): vn.sen06.mywallet:768aa167: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-13 13:32:59.448 I/GoogleInputMethodService( 1355): GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=vn.sen06.mywallet, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-13 13:32:59.481 W/InputManager-JNI(  558): Input channel object '2ac707b Splash Screen vn.sen06.mywallet (client)' was disposed without first being removed with the input manager!
+12-13 13:32:59.491 D/CoreBackPreview(  558): Window{2ac707b u0 Splash Screen vn.sen06.mywallet EXITING}: Setting back callback null
+12-13 13:32:59.507 W/system_server(  558): Failed to determine oat file name for dex location /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk: Dalvik cache directory does not exist
+12-13 13:32:59.507 W/PackageConfigPersister(  558): App-specific configuration not found for packageName: vn.sen06.mywallet and userId: 0
+12-13 13:32:59.517 W/ziparchive(  558): Unable to open '/data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.dm': No such file or directory
+12-13 13:32:59.550 I/ActivityTaskManager(  558): Displayed vn.sen06.mywallet/.MainActivity for user 0: +1s710ms
+12-13 13:32:59.610 I/cr_CronetLibraryLoader( 1537): Cronet version: 127.0.6493.0, arch: x86_64
+12-13 13:32:59.744 I/ActivityManager(  558): Start proc 2695:com.google.android.webview:webview_apk/u0a151 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-13 13:32:59.769 I/chromium( 2583): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-13 13:32:59.886 W/chromium( 1537): [1213/133259.878791:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-13 13:32:59.886 W/chromium( 1537): 
+12-13 13:32:59.923 I/chromium( 2583): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-13 13:32:59.923 I/chromium( 2583): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-13 13:33:00.162 I/chromium( 2583): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-13 13:33:00.166 I/chromium( 2583): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-13 13:33:00.173 D/nativeloader( 2695): Configuring clns-7 for other apk /data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.webview
+12-13 13:33:00.245 D/nativeloader( 2695): Configuring clns-8 for other apk /data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.webview
+12-13 13:33:00.272 I/cr_VariationsUtils( 2581): Scheduling seed download job
+12-13 13:33:00.874 I/cr_WebViewApkApp( 2695): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:webview_apk
+12-13 13:33:00.882 W/JobServiceContext(  558): Sending onNetworkChanged for a job that isn't started. JobStatus{c1c1be7 #u0a151/110 com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService u=0 s=10151 NET READY}
+12-13 13:33:00.893 W/JobService( 2581): onNetworkChanged() not implemented in org.chromium.android_webview.services.AwVariationsSeedFetcher. Must override in a subclass.
+12-13 13:33:01.098 I/cr_VariationsUtils( 2581): Downloading new seed [fastMode=FALSE]
+12-13 13:33:01.262 W/gle.android.gms( 1312): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:01.366 I/chromium( 2583): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-13 13:33:01.445 D/nativeloader( 2695): Load /data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64/libmonochrome_64.so using ns clns-8 from class loader (caller=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk): ok
+12-13 13:33:01.489 I/cr_VariationsSeedFetch( 2581): Fetched first run seed in 391 ms
+12-13 13:33:01.666 I/cr_LibraryLoader( 2695): Successfully loaded native library
+12-13 13:33:01.670 D/SystemServerTimingAsync(  558): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.webkit.WebViewUpdateService
+12-13 13:33:01.670 V/SystemServerTimingAsync(  558): ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-13 13:33:01.715 D/ShortcutService(  558): adding package: vn.sen06.mywallet userId0
+12-13 13:33:01.715 D/ShortcutService(  558): handlePackageAdded: vn.sen06.mywallet user=0
+12-13 13:33:01.715 D/ShortcutService(  558): rescanPackageIfNeeded 0@vn.sen06.mywallet, forceRescan=true , isNewApp=true
+12-13 13:33:01.715 D/ShortcutService(  558): Package vn.sen06.mywallet has 0 manifest shortcut(s), and 0 share target(s)
+12-13 13:33:01.715 D/ShortcutService(  558): changing package: vn.sen06.mywallet userId0
+12-13 13:33:01.715 D/ShortcutService(  558): handlePackageChanged: vn.sen06.mywallet user=0
+12-13 13:33:01.716 D/ShortcutService(  558): rescanPackageIfNeeded 0@vn.sen06.mywallet, forceRescan=true , isNewApp=true
+12-13 13:33:01.716 D/ShortcutService(  558): Package vn.sen06.mywallet has 0 manifest shortcut(s), and 0 share target(s)
+12-13 13:33:02.041 W/cr_AWNetworkFetcherTask( 2695): IOException during downloadToFile.
+12-13 13:33:02.041 W/cr_AWNetworkFetcherTask( 2695): java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-13 13:33:02.041 W/cr_AWNetworkFetcherTask( 2695): 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
+12-13 13:33:02.041 W/cr_AWNetworkFetcherTask( 2695): 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
+12-13 13:33:02.041 W/cr_AWNetworkFetcherTask( 2695): 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+12-13 13:33:02.041 W/cr_AWNetworkFetcherTask( 2695): 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+12-13 13:33:02.041 W/cr_AWNetworkFetcherTask( 2695): 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-636771938:56)
+12-13 13:33:04.048 I/SafetyLabelChangedBroadcastReceiver(  914): received broadcast packageName: vn.sen06.mywallet, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-13 13:33:04.944 I/Blockstore( 1312): [DataStoreImpl] Clearing Blockstore Data for package vn.sen06.mywallet [CONTEXT service_id=258 ]
+12-13 13:33:05.335 D/ProfileInstaller( 2516): Installing profile for vn.sen06.mywallet
+12-13 13:33:06.795 I/cr_CronetLibraryLoader( 2888): Cronet version: 126.0.6452.4, arch: x86_64
+12-13 13:33:07.430 W/gle.android.gms( 1312): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): Exception in upload method
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): com.google.android.apps.gsa.shared.n.d: Error code: 262182
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.shared.w.bg.d(PG:41)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.libraries.gsa.c.a.am.d(PG:10)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.libraries.gsa.c.a.bl.b(PG:39)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.libraries.gsa.c.a.e.a(PG:18)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.libraries.gsa.c.a.a.run(PG:13)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.be.execute(PG:1)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:95)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.m(PG:17)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.j.fC(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.m(PG:17)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.j.fC(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.m(PG:17)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.j.fC(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.m(PG:17)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.j.fC(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.m(PG:17)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.c.fC(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.bt.cancel(PG:5)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:84)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.staticplugins.an.b.a.run(PG:18)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.be.execute(PG:1)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.i(PG:1)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:95)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.m(PG:17)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.j.fC(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.shared.util.c.ai.fC(PG:13)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.m(PG:17)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.c.fC(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.l(PG:30)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.common.util.concurrent.d.cancel(PG:52)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.s3.p.a(PG:9)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.s3.s.a(PG:7)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.staticplugins.bp.a.d.e(PG:7)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.staticplugins.bp.a.d.c(PG:35)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.staticplugins.bp.a.f.a(PG:37)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.s3.o.hi(PG:13)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.ci.g.a.f.e(PG:9)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.speech.k.a.g.d(PG:162)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.speech.k.a.g.iO(PG:26)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.s3.p.c(PG:102)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.s3.q.run(PG:1)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.shared.util.c.a.e.run(PG:12)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.shared.util.c.a.bg.run(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.shared.util.c.a.bg.run(PG:3)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at java.lang.Thread.run(Thread.java:1012)
+12-13 13:33:08.704 E/cr_CronetUrlRequestContext( 1537): 	at com.google.android.apps.gsa.shared.util.c.a.l.run(PG:42)
+12-13 13:33:10.337 I/cr_SplitCompatApp( 3152): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=true processName=com.android.chrome isIsolated=false
+12-13 13:33:10.780 I/cr_LibraryLoader( 3152): Loading monochrome_64 from within /data/app/~~g_I96zn1ovl0rrIN6fyI4Q==/com.android.chrome-nhiLOw6c8YEU4kpwgsdcNw==/Chrome.apk
+12-13 13:33:10.797 D/nativeloader( 3152): Load /data/app/~~g_I96zn1ovl0rrIN6fyI4Q==/com.android.chrome-nhiLOw6c8YEU4kpwgsdcNw==/Chrome.apk!/lib/x86_64/libchromium_android_linker.so using ns clns-8 from class loader (caller=/data/app/~~g_I96zn1ovl0rrIN6fyI4Q==/com.android.chrome-nhiLOw6c8YEU4kpwgsdcNw==/Chrome.apk): ok
+12-13 13:33:10.797 I/cr_Linker( 3152): loadLibraryImplLocked: monochrome_64, relroMode=1
+12-13 13:33:11.194 I/cr_LibraryLoader( 3152): Successfully loaded native library
+12-13 13:33:11.195 I/cr_CachingUmaRecorder( 3152): Flushed 18 samples from 17 histograms, 0 samples were dropped.
+12-13 13:33:12.839 W/chromium( 1537): [1213/133312.839765:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-13 13:33:12.839 W/chromium( 1537): 
+12-13 13:33:13.389 I/WebViewFactory( 1537): Loading com.google.android.webview version 124.0.6367.219 (code 636771938)
+12-13 13:33:13.395 V/ResourcesManager( 1537): The following library key has been added: ResourcesKey{ mHash=db8634bc mResDir=null mSplitDirs=[] mOverlayDirs=[/product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk,/data/resource-cache/com.android.systemui-neutral-cpgq.frro,/data/resource-cache/com.android.systemui-accent-ngdB.frro,/data/resource-cache/com.android.systemui-dynamic-lZoc.frro] mLibDirs=[/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk,/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk,/system_ext/framework/androidx.window.extensions.jar] mDisplayId=0 mOverrideConfig=v35 mCompatInfo={160dpi always-compat} mLoaders=[]}
+12-13 13:33:13.398 D/nativeloader( 1537): Configuring clns-8 for other apk /data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-13 13:33:13.413 D/nativeloader( 1537): Configuring clns-9 for other apk /data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/lib/x86_64:/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-13 13:33:13.651 I/cr_WVCFactoryProvider( 1537): Loaded version=124.0.6367.219 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-13 13:33:13.657 D/nativeloader( 1537): Load /data/app/~~0AzZjMg7BjL6aErcslCtuA==/com.google.android.trichromelibrary_636771938-TtK5XqyJ-IyD2k2-StUptg==/TrichromeLibrary.apk!/lib/x86_64/libmonochrome_64.so using ns clns-9 from class loader (caller=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk): ok
+12-13 13:33:13.666 D/nativeloader( 1537): Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk): ok
+12-13 13:33:13.701 I/chromium( 1537): [1213/133313.701331:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-13 13:33:13.701 I/cr_VariationsUtils( 1537): Failed reading seed file "/data/user/0/com.google.android.googlequicksearchbox/app_webview/variations_seed_new"
+12-13 13:33:13.701 I/chromium( 1537): [1213/133313.701461:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-13 13:33:13.701 I/cr_VariationsUtils( 1537): Failed reading seed file "/data/user/0/com.google.android.googlequicksearchbox/app_webview/variations_seed"
+12-13 13:33:13.701 I/cr_VariationsUtils( 1537): Requesting new seed from IVariationsSeedServer
+12-13 13:33:13.706 I/cr_LibraryLoader( 1537): Successfully loaded native library
+12-13 13:33:13.729 I/cr_CachingUmaRecorder( 1537): Flushed 7 samples from 7 histograms, 0 samples were dropped.
+12-13 13:33:13.748 I/cr_CombinedPProvider( 1537): #registerProvider() provider:WV.V7@f9ae8b6 isPolicyCacheEnabled:false policyProvidersSize:0
+12-13 13:33:13.934 I/cr_PolicyProvider( 1537): #setManagerAndSource() 0
+12-13 13:33:14.043 I/cr_CombinedPProvider( 1537): #linkNativeInternal() 1
+12-13 13:33:14.050 I/cr_AppResProvider( 1537): #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-13 13:33:14.051 I/cr_PolicyProvider( 1537): #notifySettingsAvailable() 0
+12-13 13:33:14.061 I/cr_CombinedPProvider( 1537): #onSettingsAvailable() 0
+12-13 13:33:14.061 I/cr_CombinedPProvider( 1537): #flushPolicies()
+12-13 13:33:14.085 I/ActivityManager(  558): Start proc 3305:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
+12-13 13:33:14.477 W/s.nexuslauncher( 1210): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:14.482 I/cr_VariationsUtils( 2581): Throttling seed download job
+12-13 13:33:14.484 I/cr_WebViewApkApp( 3305): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-13 13:33:14.484 I/cr_VariationsUtils( 2581): Writing new seed to app's data directory
+12-13 13:33:14.534 I/cr_ChildProcessService( 3305): Creating new ChildProcessService pid=3305
+12-13 13:33:15.203 D/PrefCtrlListHelper( 1063): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-13 13:33:15.241 D/PrefCtrlListHelper( 1063): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-13 13:33:15.246 D/PrefCtrlListHelper( 1063): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-13 13:33:16.191 W/ndroid.settings( 1063): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:16.716 W/.sen06.mywallet( 2516): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk' with 2 weak references
+12-13 13:33:17.163 W/gle.android.gms( 1312): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:17.250 W/ndroid.settings( 1063): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:22.501 I/cr_CronetLibraryLoader( 1312): Cronet version: 126.0.6452.4, arch: x86_64
+12-13 13:33:24.755 W/.apps.wellbeing( 1359): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:26.013 W/earchbox:search( 1537): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~q7CwuWpOoj13H6ZDIE_fCw==/com.google.android.webview-XaALFO_MFwUw-aOFrHw0jA==/WebViewGoogle.apk' with 2 weak references
+12-13 13:33:33.975 W/.apps.wellbeing( 1359): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:34.734 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-13 13:33:34.734 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-13 13:33:34.734 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.734 D/StrictMode( 3419): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.773 D/StrictMode( 3419): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.776 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-13 13:33:34.776 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-13 13:33:34.776 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.776 D/StrictMode( 3419): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.778 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-13 13:33:34.778 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-13 13:33:34.778 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.778 D/StrictMode( 3419): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.781 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-13 13:33:34.781 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-13 13:33:34.781 D/StrictMode( 3419): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-13 13:33:34.781 D/StrictMode( 3419): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-13 13:33:35.038 I/cr_CronetLibraryLoader( 3419): Cronet version: 126.0.6452.4, arch: x86_64
+12-13 13:33:36.163 I/cr_CronetUrlRequestContext( 3419): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@4be1c48
+12-13 13:33:38.024 I/cr_CronetUrlRequestContext( 3419): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@5f82d61
+12-13 13:33:38.229 W/.apps.wellbeing( 1359): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:40.801 I/ActivityTaskManager(  558): START u0 {act=vn.sen06.mywallet.CAPTURE flg=0x10000000 xflg=0x1 cmp=vn.sen06.mywallet/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-13 13:33:40.824 D/WindowManagerShell(  908): onActivityRestartAttempt: ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity}
+12-13 13:33:41.007 V/WindowManagerShell(  908): Transition requested (#18): android.os.BinderProxy@91675a0 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=vn.sen06.mywallet/.MainActivity } baseActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} topActivity=ComponentInfo{com.android.camera2/com.android.camera.CaptureActivity} origActivity=null realActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} numActivities=2 lastActiveTime=80530 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@270559} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{14951e com.android.camera.CaptureActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=320 topActivityLetterboxHeight=640 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 18 }
+12-13 13:33:41.052 D/PrefCtrlListHelper( 1063): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-13 13:33:41.158 D/PrefCtrlListHelper( 1063): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-13 13:33:41.222 D/PrefCtrlListHelper( 1063): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-13 13:33:42.069 W/ndroid.settings( 1063): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:33:42.239 V/WindowManagerShell(  908): onTransitionReady (#18) android.os.BinderProxy@91675a0: {id=18 t=OPEN f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{1685021 u0 com.android.camera2/com.android.camera.CaptureActivity)/@0xe608f1b sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 320, 640) d=-1->0 r=-1->0:-1 bc=ff1b1b1b component=com.android.camera2/com.android.camera.CaptureActivity},{null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x49958b8 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}]}
+12-13 13:33:42.267 V/WindowManagerShell(  908): Transition doesn't have explicit remote, search filters for match for {id=18 t=OPEN f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{1685021 u0 com.android.camera2/com.android.camera.CaptureActivity)/@0xe608f1b sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 320, 640) d=-1->0 r=-1->0:-1 bc=ff1b1b1b component=com.android.camera2/com.android.camera.CaptureActivity},{null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x49958b8 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}]}
+12-13 13:33:42.267 V/WindowManagerShell(  908): start default transition animation, info = {id=18 t=OPEN f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=OPEN f=FILLS_TASK leash=Surface(name=ActivityRecord{1685021 u0 com.android.camera2/com.android.camera.CaptureActivity)/@0xe608f1b sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 320, 640) d=-1->0 r=-1->0:-1 bc=ff1b1b1b component=com.android.camera2/com.android.camera.CaptureActivity},{null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x49958b8 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}]}
+12-13 13:33:42.413 V/WindowManager(  558): Sent Transition (#18) createdAt=12-13 13:33:40.944 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=vn.sen06.mywallet/.MainActivity } baseActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} topActivity=ComponentInfo{com.android.camera2/com.android.camera.CaptureActivity} origActivity=null realActivity=ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity} numActivities=2 lastActiveTime=80530 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{43a38f8 Task{4f22ad9 #8 type=standard A=10209:vn.sen06.mywallet}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{c17f1 com.android.camera.CaptureActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=320 topActivityLetterboxHeight=640 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 18 }
+12-13 13:33:42.413 V/WindowManager(  558):         {null m=TO_BACK f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x42b6c02 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}
+12-13 13:33:53.627 V/WindowManagerShell(  908): onTransitionReady (#19) android.os.BinderProxy@137606f: {id=19 t=CLOSE f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{1685021 u0 com.android.camera2/com.android.camera.CaptureActivity)/@0xb0a8a40 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=com.android.camera2/com.android.camera.CaptureActivity},{null m=TO_FRONT f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x71c8d79 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}]}
+12-13 13:33:53.652 V/WindowManagerShell(  908): Transition doesn't have explicit remote, search filters for match for {id=19 t=CLOSE f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{1685021 u0 com.android.camera2/com.android.camera.CaptureActivity)/@0xb0a8a40 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=com.android.camera2/com.android.camera.CaptureActivity},{null m=TO_FRONT f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x71c8d79 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}]}
+12-13 13:33:53.652 V/WindowManagerShell(  908): start default transition animation, info = {id=19 t=CLOSE f=0x0 trk=0 opt={t=FROM_STYLE} r=[0@Point(0, 0)] c=[{null m=CLOSE f=FILLS_TASK leash=Surface(name=ActivityRecord{1685021 u0 com.android.camera2/com.android.camera.CaptureActivity)/@0xb0a8a40 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=com.android.camera2/com.android.camera.CaptureActivity},{null m=TO_FRONT f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x71c8d79 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}]}
+12-13 13:33:53.657 V/WindowManager(  558):         {null m=TO_FRONT f=FILLS_TASK leash=Surface(name=ActivityRecord{ff43823 u0 vn.sen06.mywallet/.MainActivity)/@0x42b6c02 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 bc=ff1b1b1b component=vn.sen06.mywallet/.MainActivity}
+12-13 13:33:53.676 W/InteractionJankMonitor( 2516): Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=vn.sen06.mywallet
+12-13 13:33:53.763 I/cr_CronetUrlRequestContext( 1312): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@980d9c
+12-13 13:33:53.956 I/ImeTracker(  558): vn.sen06.mywallet:bbf3df8b: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-13 13:33:53.964 I/ImeTracker(  558): vn.sen06.mywallet:bbf3df8b: onFailed at PHASE_WM_HAS_IME_INSETS_CONTROL_TARGET
+12-13 13:33:53.969 I/GoogleInputMethodService( 1355): GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=vn.sen06.mywallet, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-13 13:33:53.977 W/PackageConfigPersister(  558): App-specific configuration not found for packageName: vn.sen06.mywallet and userId: 0
+12-13 13:33:57.784 I/ActivityTaskManager(  558): START u0 {flg=0x10000000 cmp=vn.sen06.mywallet/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-13 13:33:57.786 D/WindowManagerShell(  908): onActivityRestartAttempt: ComponentInfo{vn.sen06.mywallet/vn.sen06.mywallet.MainActivity}
+12-13 13:33:58.318 D/nativeloader( 2516): Load /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk!/lib/arm64-v8a/libmlkit_google_ocr_pipeline.so using ns clns-7 from class loader (caller=/data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk): ok
+12-13 13:33:58.320 W/pool-5-thread-2( 2516): type=1400 audit(0.0:50): avc:  denied  { getattr } for  path="/dev/pmsg0" dev="tmpfs" ino=755 scontext=u:r:untrusted_app:s0:c209,c256,c512,c768 tcontext=u:object_r:pmsg_device:s0 tclass=chr_file permissive=0 app=vn.sen06.mywallet
+12-13 13:33:58.320 W/pool-5-thread-2( 2516): type=1400 audit(0.0:51): avc:  denied  { getattr } for  path="/dev/pmsg0" dev="tmpfs" ino=755 scontext=u:r:untrusted_app:s0:c209,c256,c512,c768 tcontext=u:object_r:pmsg_device:s0 tclass=chr_file permissive=0 app=vn.sen06.mywallet
+12-13 13:33:58.320 W/pool-5-thread-2( 2516): type=1400 audit(0.0:52): avc:  denied  { getattr } for  path="/dev/pmsg0" dev="tmpfs" ino=755 scontext=u:r:untrusted_app:s0:c209,c256,c512,c768 tcontext=u:object_r:pmsg_device:s0 tclass=chr_file permissive=0 app=vn.sen06.mywallet
+12-13 13:33:59.021 I/native  ( 2516): I0000 00:00:1797168839.021650    4195 common_util.h:41] Resizing Thread Pool: ocr_det_0 to 3
+12-13 13:33:59.059 I/native  ( 2516): I0000 00:00:1797168839.058913    4194 common_util.h:41] Resizing Thread Pool: ocr_segm to 3
+12-13 13:33:59.114 I/native  ( 2516): I0000 00:00:1797168839.114578    4203 tflite_model_pooled_runner.cc:625] Loading mlkit-google-ocr-models/gocr/gocr_models/line_recognition_legacy_mobile/Latn_ctc/optical/conv_model.fb
+12-13 13:33:59.121 I/native  ( 2516): I0000 00:00:1797168839.121450    4203 tflite_model_pooled_runner.cc:636] Loading mlkit-google-ocr-models/gocr/gocr_models/line_recognition_legacy_mobile/Latn_ctc/optical/lstm_model.fb
+12-13 13:33:59.492 W/Thread-3( 2516): type=1400 audit(0.0:53): avc:  denied  { getattr } for  path="/sys/kernel/tracing/trace_marker" dev="tracefs" ino=51 scontext=u:r:untrusted_app:s0:c209,c256,c512,c768 tcontext=u:object_r:debugfs_trace_marker:s0 tclass=file permissive=0 app=vn.sen06.mywallet
+12-13 13:33:59.504 W/Thread-3( 2516): type=1400 audit(0.0:54): avc:  denied  { getattr } for  path="/sys/kernel/tracing/trace_marker" dev="tracefs" ino=51 scontext=u:r:untrusted_app:s0:c209,c256,c512,c768 tcontext=u:object_r:debugfs_trace_marker:s0 tclass=file permissive=0 app=vn.sen06.mywallet
+12-13 13:33:59.516 W/Thread-3( 2516): type=1400 audit(0.0:55): avc:  denied  { getattr } for  path="/sys/kernel/tracing/trace_marker" dev="tracefs" ino=51 scontext=u:r:untrusted_app:s0:c209,c256,c512,c768 tcontext=u:object_r:debugfs_trace_marker:s0 tclass=file permissive=0 app=vn.sen06.mywallet
+12-13 13:34:00.559 D/dasx    ( 3419): Starting download: https://c.tenor.com/L-cr_zEMUKIAAAAk/tenor.gif
+12-13 13:34:00.559 V/dasx    ( 3419): Is http uri, downloading (uri: https://c.tenor.com/L-cr_zEMUKIAAAAk/tenor.gif)
+12-13 13:34:12.319 W/.apps.wellbeing( 1359): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:34:12.322 W/ndroid.settings( 1063): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~qhVcPZYn-yrcUTWYF58veQ==/vn.sen06.mywallet-HrVzwFzxuRuxrsZo0-uTtQ==/base.apk' with 1 weak references
+12-13 13:34:20.775 D/ActivityManager(  558): freezing 3305 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-13 13:34:26.509 I/ImeTracker(  558): vn.sen06.mywallet:a1791713: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+12-13 13:34:26.512 I/ImeTracker(  558): vn.sen06.mywallet:a1791713: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-13 13:34:26.522 I/GoogleInputMethodService( 1355): GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=vn.sen06.mywallet, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-13 13:34:26.533 W/PackageConfigPersister(  558): App-specific configuration not found for packageName: vn.sen06.mywallet and userId: 0

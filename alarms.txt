@@ -1,0 +1,14 @@
+    vn.sen06.mywallet, u0: -22s644ms, 
+    com.google.android.apps.wallpaper, u0: -22s644ms, 
+  
+--
+    +75ms running, 1 wakeups, 1 alarms: u0a209:vn.sen06.mywallet
+      *walarm*:vn.sen06.mywallet.REMIND
+    +67ms running, 0 wakeups, 2 alarms: 1000:android
+      *alarm*:*job.delay*
+--
+  u0a209:vn.sen06.mywallet +75ms running, 1 wakeups:
+    +75ms 1 wakes 1 alarms, last -22s644ms:
+      *walarm*:vn.sen06.mywallet.REMIND
+  
+  Alarm manager stats:
