@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Quy tắc Firestore cho My Wallet.
+// Mỗi người đã đăng nhập chỉ đọc/ghi được dữ liệu dưới users/{uid của chính mình}.
+// Không có quy tắc nào khác: mọi đường dẫn còn lại đều bị từ chối.
+//
+// Cách áp dụng: Firebase Console > Firestore Database > Rules, dán toàn bộ file này, bấm Publish.
+// Xem thêm SECURITY.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

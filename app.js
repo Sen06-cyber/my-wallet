@@ -18,6 +18,31 @@ const level = (v) => v < 100000 ? 'low' : v <= 500000 ? 'mid' : 'high';
 const DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const dayName = (d) => DAYS[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1);
 const digits = (v) => +String(v).replace(/\D/g, '').slice(0, 12) || 0;
+/* Backup files, CSV files and synced settings come from outside the app. Only ids,
+   colours, dates and times shaped like the ones the app writes itself are let through,
+   so a crafted file cannot slip HTML or script into the page. */
+const safeId = (v) => (typeof v === 'string' && /^(\*|[\w.-]{1,80})$/.test(v) ? v : null);
+const safeColor = (v) => (typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v) ? v : null);
+const safeDate = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+const safeTime = (v) => (typeof v === 'string' && /^\d{2}:\d{2}$/.test(v) ? v : null);
+const ID_KEYS = ['id', 'parent', 'cat', 'wallet', 'to', 'icon', 'kind', 'type', 'cycle'];
+function cleanItem(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const o = Object.assign({}, x);
+  for (const k of ID_KEYS) if (o[k] != null && o[k] !== '' && !safeId(o[k])) delete o[k];
+  if ('color' in o && !safeColor(o.color)) delete o.color;
+  for (const k of ['next', 'start']) if (k in o && !safeDate(o[k])) delete o[k];
+  return o;
+}
+function cleanSettings(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return {};
+  for (const k of ['custom', 'bills', 'budgets', 'wallets', 'savings']) if (k in s) s[k] = Array.isArray(s[k]) ? s[k].map(cleanItem).filter((x) => x && (x.id || x.cat)) : [];
+  if ('hidden' in s) s.hidden = Array.isArray(s.hidden) ? s.hidden.filter(safeId) : [];
+  if (s.over && typeof s.over === 'object') { const o = {}; for (const k in s.over) { const v = cleanItem(s.over[k]); if (safeId(k) && v) o[k] = v; } s.over = o; } else delete s.over;
+  if ('phase' in s && !safeId(s.phase)) delete s.phase;
+  if ('lastWallet' in s && !safeId(s.lastWallet)) delete s.lastWallet;
+  return s;
+}
 const svg = (p, s = 20, w = 1.9) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
 
 /* ================= icons ================= */
@@ -157,6 +182,7 @@ function cats() {
   const over = S.settings.over || {}, hidden = new Set(S.settings.hidden || []);
   const baseIds = new Set(BASE_CATS.map((c) => c.id));
   const list = BASE_CATS.concat(S.settings.custom || []).map((c) => Object.assign({}, c, over[c.id] || {}, { hidden: hidden.has(c.id), custom: !baseIds.has(c.id) }));
+  list.forEach((c) => { c.color = safeColor(c.color) || '#5c6b8a'; c.name = String(c.name == null ? '' : c.name); });
   const map = Object.fromEntries(list.map((c) => [c.id, c]));
   list.forEach((c) => { c.root = c.parent && map[c.parent] ? map[c.parent] : c; c.type = c.root.type || 'chi'; });
   S.catCache = { list, map };
@@ -203,7 +229,7 @@ const DB = {
 const SKEY = 'sakura-settings';
 function loadSettings() {
   const d = { phase: 'auto', custom: [], over: {}, hidden: [], bills: [], budgets: [], recent: {} };
-  try { return Object.assign(d, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return d; }
+  try { return Object.assign(d, cleanSettings(JSON.parse(localStorage.getItem(SKEY) || '{}'))); } catch (e) { return d; }
 }
 function rawSaveSettings() { S.catCache = null; try { localStorage.setItem(SKEY, JSON.stringify(S.settings)); } catch (e) {} }
 function saveSettings() { S.settings.upd = Date.now(); rawSaveSettings(); if (Cloud && Cloud.on()) { Cloud.st.sdirty = true; Cloud.save(); Cloud.soon(); } }
@@ -277,7 +303,7 @@ const accId = (id) => id && accById(id) ? id : wallets()[0].id;
 const inAcc = (e, id) => e.cat === 'ck' ? accId(e.wallet) === id || accId(e.to) === id : accId(e.wallet) === id;
 const defWallet = () => { const w = wallets().find((x) => x.id === S.settings.lastWallet); return w ? w.id : wallets()[0].id; };
 const kindOf = (a) => a.kind === 'save' ? ['Sổ tiết kiệm', 'piggy', '#e2557f'] : WKINDS[a.kind] || WKINDS.other;
-const accIcon = (a, cls) => '<span class="ci' + (cls ? ' ' + cls : '') + '" style="background:' + (a.color || kindOf(a)[2]) + '">' + svg(CI[a.icon && CI[a.icon] ? a.icon : kindOf(a)[1]], cls === 'xs' ? 13 : cls === 'sm' ? 16 : cls === 'lg' ? 23 : 20) + '</span>';
+const accIcon = (a, cls) => '<span class="ci' + (cls ? ' ' + cls : '') + '" style="background:' + (safeColor(a.color) || kindOf(a)[2]) + '">' + svg(CI[a.icon && CI[a.icon] ? a.icon : kindOf(a)[1]], cls === 'xs' ? 13 : cls === 'sm' ? 16 : cls === 'lg' ? 23 : 20) + '</span>';
 function balances() {
   const m = new Map();
   for (const a of accounts()) m.set(a.id, +a.init || 0);
@@ -400,7 +426,7 @@ function itemRow(e, i, withDate, ctx) {
   }
   const th = e.thumb ? '<span class="th" style="background-image:url(' + thumbUrl(e) + ')">' + (picCount(e) > 1 ? '<span class="thn">' + picCount(e) + '</span>' : '') + '</span>' : '<span class="th" style="background:' + c.color + ';border-radius:50%">' + svg(CI[c.icon] || CI.dots, 22) + '</span>';
   const wn = !ctx && wallets().length + savings().length > 1 ? ' · ' + esc(accById(accId(e.wallet)).name) : '';
-  const sub = (e.excl ? '<span class="xtag">Không tính</span>' : e.src === 'auto' ? '<span class="xtag">Tự động</span>' : '') + c.name + (e.who ? ' · ' + esc(e.who) : '') + wn + ' · ' + when;
+  const sub = (e.excl ? '<span class="xtag">Không tính</span>' : e.src === 'auto' ? '<span class="xtag">Tự động</span>' : '') + esc(c.name) + (e.who ? ' · ' + esc(e.who) : '') + wn + ' · ' + esc(when);
   return '<button class="item" style="--i:' + (i || 0) + '" data-act="edit" data-id="' + e.id + '">' + th + '<span class="it-main"><span class="it-t">' + esc(e.note || c.name) + '</span><span class="it-s">' + sub + '</span></span>' + signed(e, ctx) + '</button>';
 }
 const backHead = (title) => '<button class="back" data-act="subback">' + svg(IC.left, 26, 2.2) + esc(title) + '</button>';
@@ -1914,7 +1940,7 @@ function renderBulk(anim) {
     const same = p.date ? S.entries.filter((x) => bulkFree(x) && x.date === p.date && !bulkTaken(x.id, i)).length : 0;
     const when = p.date ? shortDate(p.date) + (p.time ? ' · ' + p.time : '') : 'Không rõ ngày chụp';
     const what = p.skip ? '<span class="lbl">Bỏ qua ảnh này</span>'
-      : e ? '<span class="row" style="gap:6px;justify-content:flex-start">' + catIcon(c, 'xs') + '<b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px">' + esc(e.note || c.name) + '</b></span><span class="lbl">' + c.name + ' · ' + shortDate(e.date) + ' · ' + money(e.amount) + '</span>'
+      : e ? '<span class="row" style="gap:6px;justify-content:flex-start">' + catIcon(c, 'xs') + '<b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px">' + esc(e.note || c.name) + '</b></span><span class="lbl">' + esc(c.name) + ' · ' + shortDate(e.date) + ' · ' + money(e.amount) + '</span>'
       : '<b style="color:var(--acc);font-size:14px">Chọn giao dịch</b><span class="lbl">' + (same ? same + ' giao dịch chưa có ảnh cùng ngày' : 'Không có giao dịch cùng ngày') + '</span>';
     return '<button class="brow" style="--i:' + i + ';align-items:center' + (p.skip ? ';opacity:.5' : '') + '" data-act="bopen" data-i="' + i + '"><span class="th" style="background-image:url(' + p.url + ')"></span><span class="bmain" style="gap:2px;min-width:0"><span class="lbl">' + when + '</span>' + what + '</span>' + (e && !p.skip ? '<span class="due ok">Đã ghép</span>' : '') + svg(IC.right, 16) + '</button>';
   }).join('');
@@ -2022,20 +2048,24 @@ async function restore(file) {
     const data = JSON.parse(await file.text());
     if (data.app !== 'sakura-chitieu' || !Array.isArray(data.entries)) throw new Error('bad');
     toast('Đang khôi phục…');
-    const blob = async (u) => u ? await (await fetch(u)).blob() : null;
+    // Photos in a backup are always data:image/… URLs; anything else (a web address) is ignored
+    // so opening someone else's file cannot make the app contact an outside server.
+    const blob = async (u) => typeof u === 'string' && /^data:image\//i.test(u) ? await (await fetch(u)).blob() : null;
+    let n = 0;
     for (const e of data.entries) {
-      const x = { id: e.id || uid(), wallet: e.wallet, to: e.to, excl: !!e.excl, src: e.src, date: e.date, time: e.time || '12:00', amount: +e.amount || 0, cat: e.cat || 'khac', type: e.type, note: e.note || '', who: e.who || '', photo: await blob(e.photo), thumb: await blob(e.thumb), created: e.created || Date.now() };
+      if (!e || typeof e !== 'object' || !safeDate(e.date)) continue;
+      const x = { id: safeId(e.id) || uid(), wallet: safeId(e.wallet) || undefined, to: safeId(e.to) || undefined, excl: !!e.excl, src: safeId(e.src) || undefined, date: e.date, time: safeTime(e.time) || '12:00', amount: +e.amount || 0, cat: safeId(e.cat) || 'khac', type: safeId(e.type) || undefined, note: String(e.note || ''), who: String(e.who || ''), photo: await blob(e.photo), thumb: await blob(e.thumb), created: +e.created || Date.now() };
       if (Array.isArray(e.extra) && e.extra.length) { x.extra = []; for (const p of e.extra.slice(0, MAXPICS - 1)) { const ph = await blob(p.photo); if (ph) x.extra.push({ photo: ph, thumb: (await blob(p.thumb)) || ph }); } }
-      await DB.put(x); dropUrl(x.id);
+      await DB.put(x); dropUrl(x.id); n++;
     }
-    const s = data.settings || {};
+    const s = cleanSettings(data.settings);
     const merge = (key) => { if (!Array.isArray(s[key])) return; const have = new Set((S.settings[key] || []).map((x) => x.id || x)); S.settings[key] = (S.settings[key] || []).concat(s[key].filter((x) => !have.has(x.id || x))); };
     wallets();
     merge('custom'); merge('bills'); merge('hidden'); merge('budgets'); merge('wallets'); merge('savings');
     if (s.over) S.settings.over = Object.assign({}, s.over, S.settings.over);
     saveSettings();
     S.entries = await DB.all();
-    toast('Đã khôi phục ' + data.entries.length + ' khoản');
+    toast('Đã khôi phục ' + n + ' khoản');
     render(); syncWidget();
   } catch (err) { toast('File không đúng định dạng sao lưu của My Wallet'); }
 }
@@ -2094,7 +2124,7 @@ function mergeSettings(a, b) {
   return out;
 }
 function applySettings(obj) {
-  S.settings = Object.assign({ phase: 'auto', custom: [], over: {}, hidden: [], bills: [], budgets: [], recent: {} }, obj);
+  S.settings = Object.assign({ phase: 'auto', custom: [], over: {}, hidden: [], bills: [], budgets: [], recent: {} }, cleanSettings(obj));
   rawSaveSettings(); applyTheme();
 }
 var Cloud = {
