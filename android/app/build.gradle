@@ -3,6 +3,9 @@ plugins {
 }
 
 def releaseKey = rootProject.file('release.p12')
+// Password of the signing key. Set the SIGNING_KEY_PASS secret once the key's password has been
+// changed (keytool -storepasswd); until then the old default keeps builds working.
+def releasePass = System.getenv('SIGNING_KEY_PASS') ?: 'mywallet'
 def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
 
 android {
@@ -22,9 +25,9 @@ android {
             if (releaseKey.exists()) {
                 storeFile releaseKey
                 storeType 'pkcs12'
-                storePassword 'mywallet'
+                storePassword releasePass
                 keyAlias 'mywallet'
-                keyPassword 'mywallet'
+                keyPassword releasePass
             }
         }
     }
