@@ -501,9 +501,17 @@ public class MainActivity extends Activity {
         try {
             r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         } catch (Throwable t) {
-            cb.done(null, "máy chưa có bộ đọc chữ");
+            cb.done(null, "máy này chưa đọc được chữ trong ảnh");
             return;
         }
+        try {
+            readWith(r, bm, cb);
+        } catch (Throwable t) {
+            cb.done(null, "máy này chưa đọc được chữ trong ảnh");
+        }
+    }
+
+    void readWith(TextRecognizer r, Bitmap bm, TextResult cb) {
         r.process(InputImage.fromBitmap(bm, 0))
                 .addOnSuccessListener(text -> {
                     try {
